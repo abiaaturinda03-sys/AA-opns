@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A &amp; A Distributors — Operations, Milling, Sales &amp; Cash Flow Tracker</title>
+  <title>A &amp; A Distributors — Operations &amp; Cash Flow Tracker</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --primary: #0f4c81;
       --primary-dark: #093256;
       --secondary: #15803d;
+      --secondary-dark: #166534;
       --secondary-light: #dcfce7;
       --bg: #f1f5f9;
       --card: #ffffff;
@@ -19,714 +21,837 @@
       --warning-bg: #fef3c7;
       --danger: #b91c1c;
       --danger-bg: #fee2e2;
+      --info-bg: #e0f2fe;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; }
-    header {
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      min-height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header.app-header {
       background: linear-gradient(135deg, var(--primary), var(--secondary));
-      color: #fff;
-      padding: 16px 24px;
+      color: #ffffff;
+      padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+      position: sticky;
+      top: 0;
+      z-index: 40;
     }
-    header h1 { font-size: 1.3rem; font-weight: 700; }
-    header p { font-size: 0.83rem; opacity: 0.92; }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .pill {
-      background: rgba(255,255,255,0.16);
-      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      padding: 5px 11px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
-      border: 1px solid rgba(255,255,255,0.28);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      white-space: nowrap;
     }
-    .pill.warn { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
-    .pill.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+
+    .pill.ok {
+      background: var(--secondary-light);
+      color: var(--secondary-dark);
+      border-color: #86efac;
+    }
+
+    .pill.warn {
+      background: var(--warning-bg);
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
     .btn {
-      padding: 8px 14px;
-      border: none;
+      padding: 8px 13px;
+      border: 1px solid transparent;
       border-radius: 6px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-secondary { background: var(--secondary); color: #fff; }
-    .btn-secondary:hover { background: #166534; }
-    .btn-light { background: #fff; color: var(--primary-dark); border: 1px solid var(--border); }
-    .btn-light:hover { background: #f8fafc; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-danger:hover { background: #991b1b; }
-    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .container { max-width: 1380px; margin: 18px auto; padding: 0 18px 40px; }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--secondary); color: #ffffff; }
+    .btn-secondary:hover { background: var(--secondary-dark); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-light { background: #ffffff; color: var(--text); border-color: var(--border); }
+    .btn-light:hover { background: #f8fafc; }
+
+    .container {
+      max-width: 1380px;
+      margin: 18px auto 48px;
+      padding: 0 18px;
+      overflow: visible;
+    }
 
     .role-bar {
-      background: #fff;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-left: 5px solid var(--primary);
+      border-left: 4px solid var(--primary);
       border-radius: 8px;
-      padding: 10px 16px;
-      margin-bottom: 16px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      font-size: 0.85rem;
+      gap: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
     }
-    .role-switch-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .role-switch-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
     .nav-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
+      gap: 6px;
+      margin-bottom: 16px;
       border-bottom: 2px solid var(--border);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
+
     .tab-btn {
-      background: #fff;
+      padding: 8px 13px;
       border: 1px solid var(--border);
-      padding: 9px 15px;
-      border-radius: 7px;
-      font-weight: 600;
-      font-size: 0.86rem;
+      background: #ffffff;
       color: var(--muted);
+      border-radius: 6px 6px 0 0;
+      font-weight: 600;
+      font-size: 0.82rem;
       cursor: pointer;
     }
+
+    .tab-btn:hover { color: var(--primary); background: #f8fafc; }
     .tab-btn.active {
       background: var(--primary);
-      color: #fff;
+      color: #ffffff;
       border-color: var(--primary);
     }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
 
-    .director-only { display: none; }
-    body.is-director .director-only { display: block; }
-    body.is-director tr.director-only { display: table-row; }
-    body.is-director th.director-only,
-    body.is-director td.director-only { display: table-cell; }
-    body.is-director span.director-only,
-    body.is-director button.director-only { display: inline-block; }
-    body.is-director div.director-flex { display: flex; }
-    div.director-flex { display: none; }
+    .tab-panel {
+      display: none;
+      overflow: visible;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
-      margin-bottom: 20px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border-radius: 10px;
-      padding: 16px;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .kpi-card .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
-    .kpi-card .value { font-size: 1.38rem; font-weight: 800; color: var(--primary-dark); margin: 6px 0 4px; }
-    .kpi-card .sub { font-size: 0.8rem; color: var(--secondary); font-weight: 600; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 18px; }
-    .card {
-      background: var(--card);
-      border-radius: 10px;
-      padding: 18px;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
       margin-bottom: 18px;
     }
-    .card h2 { font-size: 1.04rem; color: var(--primary-dark); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .sub-heading {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin: 10px 0 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      border-top: 4px solid var(--primary);
     }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px; margin-bottom: 12px; }
-    .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-group label { font-size: 0.78rem; font-weight: 700; color: #334155; }
-    .form-group input, .form-group select, .form-group textarea {
+
+    .kpi-card.green { border-top-color: var(--secondary); }
+    .kpi-card.amber { border-top-color: var(--warning); }
+    .kpi-card.red { border-top-color: var(--danger); }
+
+    .kpi-card .label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi-card .value {
+      font-size: 1.32rem;
+      font-weight: 800;
+      margin: 4px 0 2px;
+      color: var(--text);
+    }
+
+    .kpi-card .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+      overflow: visible;
+    }
+
+    .card h2 {
+      font-size: 1.02rem;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
       padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 0.88rem;
-      background: #fff;
+      font-size: 0.86rem;
+      background: #ffffff;
+      color: var(--text);
     }
-    .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); }
-    .cost-preview-strip {
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.14);
+    }
+
+    .calc-preview {
       background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
       gap: 16px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
     }
-    .cost-preview-strip span strong { color: var(--primary-dark); }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; font-weight: 700; color: #334155; white-space: nowrap; }
-    tr:hover { background: #f8fafc; }
-    tfoot td { background: #f1f5f9; font-weight: 700; border-top: 2px solid #cbd5e1; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
-    .badge-green { background: var(--secondary-light); color: var(--secondary); }
-    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .calc-preview strong { color: var(--primary-dark); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--text);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    .badge-green { background: var(--secondary-light); color: var(--secondary-dark); }
+    .badge-amber { background: var(--warning-bg); color: #92400e; }
     .badge-red { background: var(--danger-bg); color: var(--danger); }
-    .badge-blue { background: #dbeafe; color: #1d4ed8; }
-    .table-wrap { overflow-x: auto; }
-    .action-group { display: flex; gap: 6px; flex-wrap: nowrap; }
+    .badge-blue { background: var(--info-bg); color: var(--primary-dark); }
+
+    .alert-box {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      margin-bottom: 12px;
+    }
+
+    .alert-info { background: var(--info-bg); color: var(--primary-dark); border: 1px solid #bae6fd; }
+    .alert-warn { background: var(--warning-bg); color: #92400e; border: 1px solid #fde68a; }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
-      display: none; align-items: center; justify-content: center; z-index: 999;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
+
     .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff; border-radius: 10px; padding: 22px; max-width: 420px; width: 92%;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 10px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      border-top: 4px solid var(--primary);
     }
-    .modal h3 { margin-bottom: 8px; color: var(--primary-dark); }
-    .modal p { font-size: 0.88rem; color: #475569; margin-bottom: 14px; }
-    .checklist li { margin: 7px 0 7px 18px; font-size: 0.86rem; color: #334155; }
-    .audit-log { max-height: 210px; overflow-y: auto; font-size: 0.8rem; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
-    .audit-item { padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+
+    .modal-box h3 {
+      margin-bottom: 8px;
+      color: var(--primary-dark);
+      font-size: 1.05rem;
+    }
+
+    .modal-box p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary-dark);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
+      header.app-header { padding: 12px 14px; }
     }
   </style>
 </head>
 <body>
-
-<header>
-  <div>
-    <h1>A &amp; A Distributors — Operations &amp; Production Tracker</h1>
-    <p id="headerSubtitle">Pachwa Factory, Kagadi District • Daily Floor &amp; Sales Operations</p>
-  </div>
-  <div class="header-actions">
-    <span id="roleBadge" class="pill">View: Standard Operator</span>
-    <span id="backupStatusPill" class="pill warn">Backup: Not Exported</span>
-    <button class="btn btn-light btn-sm" onclick="exportFullJsonBackup()">Export Backup</button>
-    <button class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportInput').click()">Import / Merge</button>
-    <input type="file" id="jsonImportInput" accept=".json" style="display:none" onchange="importJsonBackup(event)" />
-  </div>
-</header>
-
-<div class="container">
-  <!-- CLEAN ROLE SWITCHER BAR -->
-  <div class="role-bar">
-    <div id="roleContextNotice">
-      <strong>Operator Mode:</strong> Showing daily production, packaging stock, sales, credit &amp; daily expenses only.
+  <header class="app-header">
+    <div class="brand-lockup">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#ffffff" stroke-width="2" />
+          <path d="M12 7L8 16H10.2L11 14H13L13.8 16H16L12 7ZM11.5 12.3L12 10.7L12.5 12.3H11.5Z" fill="#dcfce7" />
+        </svg>
+      </div>
+      <div class="brand-name">A &amp; A Distributors</div>
     </div>
-    <div class="role-switch-group">
-      <button class="btn btn-light btn-sm" id="btnRoleOperator" onclick="switchToOperator()">Operator View</button>
-      <button class="btn btn-primary btn-sm" id="btnRoleAbia" onclick="promptDirectorUnlock('Abia (Co-Director)')">Unlock Abia View</button>
-      <button class="btn btn-secondary btn-sm" id="btnRoleAbel" onclick="promptDirectorUnlock('Abel (Co-Director)')">Unlock Abel View</button>
+
+    <div class="header-actions">
+      <span id="roleBadge" class="pill">Active: Operations Manager</span>
+      <span id="storageBadge" class="pill ok">Saved Locally</span>
+      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abia')">Abia (Director)</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abel')">Abel (Director)</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="switchRole('Operations Manager')">Operations Manager</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" onclick="exportJsonBackup()">Export JSON</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
+      <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
+      <button type="button" class="btn btn-primary btn-sm" id="btnDownloadExcel" onclick="downloadExcelWorkbook()">Download Excel (.xlsx)</button>
     </div>
-  </div>
+  </header>
 
-  <div class="nav-tabs">
-    <button class="tab-btn director-only" data-tab="dashboard" onclick="switchTab('dashboard')">Executive Dashboard</button>
-    <button class="tab-btn active" data-tab="milling" onclick="switchTab('milling')">Milling, Production &amp; Packaging</button>
-    <button class="tab-btn" data-tab="sales" onclick="switchTab('sales')">Daily Sales &amp; Returns</button>
-    <button class="tab-btn" data-tab="credit" onclick="switchTab('credit')">Credit Ledger</button>
-    <button class="tab-btn" data-tab="supplier" onclick="switchTab('supplier')" id="tabBtnSupplierOpex">Daily OPEX</button>
-    <button class="tab-btn" data-tab="inventory" onclick="switchTab('inventory')" id="tabBtnInventory">Stock Reconciliation</button>
-    <button class="tab-btn director-only" data-tab="settings" onclick="switchTab('settings')">Director Settings &amp; Audit</button>
-  </div>
+  <div class="container">
+    <div class="role-bar">
+      <div id="rolePermissionSummary">
+        <strong>Operations Manager</strong> — Active access to MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier entry. Password required for edits/deletes; Abia alone controls passwords, downloads, and resets.
+      </div>
+      <div class="role-switch-group">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openPasswordModal('Abia')">Set / Change Passwords (Abia)</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="requestWorkbookReset()">Reset Workbook Data (Abia)</button>
+      </div>
+    </div>
 
-  <!-- DASHBOARD TAB (DIRECTORS ONLY) -->
-  <div id="tab-dashboard" class="tab-panel director-only">
-    <div class="kpi-grid" id="dashboardKpis"></div>
+    <nav class="nav-tabs" aria-label="Tracker Sections">
+      <button type="button" class="tab-btn" data-tab="dashboard" id="nav-dashboard" onclick="switchTab('dashboard')">Executive Dashboard</button>
+      <button type="button" class="tab-btn active" data-tab="mom" id="nav-mom" onclick="switchTab('mom')">MoM &amp; MTD Analytics</button>
+      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')">Maize &amp; Milling</button>
+      <button type="button" class="tab-btn" data-tab="sales" id="nav-sales" onclick="switchTab('sales')">Sales &amp; Receivables</button>
+      <button type="button" class="tab-btn" data-tab="credit" id="nav-credit" onclick="switchTab('credit')">Credit Ledger</button>
+      <button type="button" class="tab-btn" data-tab="expenditures" id="nav-expenditures" onclick="switchTab('expenditures')">Expenditures</button>
+      <button type="button" class="tab-btn" data-tab="packaging" id="nav-packaging" onclick="switchTab('packaging')">Packaging Inventory</button>
+      <button type="button" class="tab-btn" data-tab="suppliers" id="nav-suppliers" onclick="switchTab('suppliers')">Supplier Ledger (ALLAN)</button>
+      <button type="button" class="tab-btn" data-tab="settings" id="nav-settings" onclick="switchTab('settings')">Control &amp; Settings</button>
+    </nav>
 
-    <div class="grid-2">
+    <!-- 1. EXECUTIVE DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="kpi-grid" id="dashboardKpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Executive Financial &amp; Working Capital Summary</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Line Item</th>
+                  <th>Basis</th>
+                  <th class="num">Amount / Value</th>
+                </tr>
+              </thead>
+              <tbody id="execSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Production, Returns &amp; ALLAN Supplier Snapshot</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Operational Metric</th>
+                  <th>Status / Notes</th>
+                  <th class="num">Current Value</th>
+                </tr>
+              </thead>
+              <tbody id="execOpsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MOM & MTD ANALYTICS -->
+    <section id="tab-mom" class="tab-panel active">
+      <div class="kpi-grid" id="momKpis"></div>
       <div class="card">
-        <h2>MTD vs. LMTD Pace Comparison (Dec 1–9 vs. Nov 1–9)</h2>
+        <h2>MTD vs. LMTD &amp; Monthly Performance Analytics</h2>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Metric</th>
-                <th class="num">Nov 1–9 (LMTD)</th>
-                <th class="num">Dec 1–9 (MTD)</th>
-                <th class="num">Full Nov</th>
+                <th class="num">MTD (Active Month)</th>
+                <th class="num">LMTD (Prior Month Pace)</th>
                 <th class="num">Variance</th>
+                <th class="num">Growth %</th>
+                <th class="num">All-Time Logged</th>
               </tr>
             </thead>
-            <tbody id="mtdTableBody"></tbody>
+            <tbody id="momTableBody"></tbody>
           </table>
         </div>
       </div>
+    </section>
+
+    <!-- 3. MAIZE & MILLING -->
+    <section id="tab-milling" class="tab-panel">
+      <div class="card">
+        <h2>Log Maize Purchase &amp; Milling Batch (Power @ 60 UGX / Clean Kg)</h2>
+        <form id="millingForm" onsubmit="handleMillingSubmit(event)">
+          <input type="hidden" id="millEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="millBatchId">Batch ID</label>
+              <input type="text" id="millBatchId" placeholder="e.g. MM-003" required />
+            </div>
+            <div class="form-group">
+              <label for="millDate">Date</label>
+              <input type="date" id="millDate" required />
+            </div>
+            <div class="form-group">
+              <label for="millSupplier">Supplier</label>
+              <select id="millSupplier">
+                <option value="ALLAN" selected>ALLAN</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="millRawKg">Raw Maize Bought (Kg)</label>
+              <input type="number" id="millRawKg" step="0.1" min="0" value="1000" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millLossKg">Cleaning Loss (Kg)</label>
+              <input type="number" id="millLossKg" step="0.1" min="0" value="50" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millPriceKg">Buying Price / Kg (UGX)</label>
+              <input type="number" id="millPriceKg" step="1" min="0" value="1350" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millFlourKg">Flour Produced (Kg)</label>
+              <input type="number" id="millFlourKg" step="0.1" min="0" value="560" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millBranKg">Bran Produced (Kg)</label>
+              <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
+            </div>
+          </div>
+
+          <div class="calc-preview" id="millingPreview"></div>
+
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary" id="millSubmitBtn">Save Milling Batch</button>
+            <button type="button" class="btn btn-light" onclick="resetMillingForm()">Clear Form</button>
+          </div>
+        </form>
+      </div>
 
       <div class="card">
-        <h2>Stock &amp; Supplier Position</h2>
+        <h2>Maize Purchasing &amp; Milling Production Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Account / Item</th>
-                <th class="num">Opening</th>
-                <th class="num">Inflow / Prod</th>
-                <th class="num">Outflow / Sold</th>
-                <th class="num">Closing</th>
+                <th>Batch ID</th>
+                <th>Date</th>
+                <th>Supplier</th>
+                <th class="num">Raw Kg</th>
+                <th class="num">Clean Kg</th>
+                <th class="num">Clean Loss %</th>
+                <th class="num">Flour Kg</th>
+                <th class="num">Bran Kg</th>
+                <th class="num">Flour Yield %</th>
+                <th class="num">Maize Cost</th>
+                <th class="num">Power (60/kg)</th>
+                <th class="num">Labour</th>
+                <th class="num">Est. Flour/Kg</th>
+                <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="snapshotTableBody"></tbody>
+            <tbody id="millingTableBody"></tbody>
           </table>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- MILLING, PRODUCTION & PACKAGING TAB -->
-  <div id="tab-milling" class="tab-panel active">
-    <div class="card">
-      <h2>
-        <span id="millingFormTitle">Record Milling Run &amp; Packaging Used</span>
-        <button class="btn btn-light btn-sm" onclick="resetMillingForm()">Clear Form</button>
-      </h2>
-      <form id="millingForm" onsubmit="handleMillingSubmit(event)">
-        <input type="hidden" id="millingEditId" />
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Date</label>
-            <input type="date" id="millDate" required />
-          </div>
-          <div class="form-group">
-            <label>Operator Name</label>
-            <input type="text" id="millOperator" placeholder="Type operator name..." required />
-          </div>
-          <div class="form-group">
-            <label>Raw Maize Input (kg)</label>
-            <input type="number" id="millRawKg" step="0.1" min="0" required oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Cleaning Loss (kg)</label>
-            <input type="number" id="millLossKg" step="0.1" min="0" value="0" required oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Grade 1 Flour Output (kg)</label>
-            <input type="number" id="millFlourKg" step="0.1" min="0" required oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Maize Bran Output (kg)</label>
-            <input type="number" id="millBranKg" step="0.1" min="0" required oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Run Hours (700–800 kg/hr)</label>
-            <input type="number" id="millHours" step="0.1" min="0.1" required />
-          </div>
-        </div>
-
-        <div class="sub-heading">Packaging Bags Consumed in This Run (Deducts Automatically from Packaging Stock)</div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>5kg Bags Used (pcs)</label>
-            <input type="number" id="millBags5" step="1" min="0" value="0" oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>10kg Bags Used (pcs)</label>
-            <input type="number" id="millBags10" step="1" min="0" value="0" oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>25kg Bags Used (pcs)</label>
-            <input type="number" id="millBags25" step="1" min="0" value="0" oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group">
-            <label>50kg Bags Used (pcs)</label>
-            <input type="number" id="millBags50" step="1" min="0" value="0" oninput="updateMillingPreview()" />
-          </div>
-          <div class="form-group director-only">
-            <label>Extra Packaging Cost (UGX)</label>
-            <input type="number" id="millPkgExtra" step="1" min="0" value="0" oninput="updateMillingPreview()" />
-          </div>
-        </div>
-
-        <div class="cost-preview-strip" id="millingCostPreview"></div>
-
-        <button type="submit" class="btn btn-primary">Save Milling &amp; Packaging Run</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2 id="millingLogHeading">Milling &amp; Packaging Production Log</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Operator</th>
-              <th class="num">Raw (kg)</th>
-              <th class="num">Clean (kg)</th>
-              <th class="num">Flour (kg)</th>
-              <th class="num">Bran (kg)</th>
-              <th class="num">Yield %</th>
-              <th class="num">Bags Used</th>
-              <th class="num director-only">Power (UGX)</th>
-              <th class="num director-only">Labour (UGX)</th>
-              <th class="num director-only">Packaging (UGX)</th>
-              <th class="num director-only">Total Prod Cost</th>
-              <th>Edit Window</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="millingTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- PACKAGING STOCK & RESTOCK ON THE SAME PAGE -->
-    <div class="grid-2">
+    <!-- 4. SALES & RECEIVABLES (LOADED / SOLD / RETURNED) -->
+    <section id="tab-sales" class="tab-panel">
       <div class="card">
-        <h2>
-          <span>Packaging Stock Ledger (Branded Bags)</span>
-          <span class="badge badge-blue director-only" id="pkgStockTotalBadge">Stock Value: UGX 0</span>
-        </h2>
+        <h2>Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections</h2>
+        <form id="saleForm" onsubmit="handleSaleSubmit(event)">
+          <input type="hidden" id="saleEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="saleDate">Date</label>
+              <input type="date" id="saleDate" required />
+            </div>
+            <div class="form-group">
+              <label for="saleProduct">Item / Channel</label>
+              <select id="saleProduct" onchange="updateSalePreview()">
+                <option value="Maize Flour (5Kg Bags)">Maize Flour (5Kg Bags)</option>
+                <option value="Maize Flour (10Kg Bags)">Maize Flour (10Kg Bags)</option>
+                <option value="Maize Flour (25Kg Bags)">Maize Flour (25Kg Bags)</option>
+                <option value="Maize Flour (50Kg Bags)">Maize Flour (50Kg Bags)</option>
+                <option value="Maize Bran (Bulk Kg)">Maize Bran (Bulk Kg)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="saleLoadedKg">Loaded Qty (Kg)</label>
+              <input type="number" id="saleLoadedKg" step="0.1" min="0" value="500" required oninput="updateSalePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="saleReturnedKg">Returned Qty (Kg)</label>
+              <input type="number" id="saleReturnedKg" step="0.1" min="0" value="25" required oninput="updateSalePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="saleBagsCount">Bags / Units Used</label>
+              <input type="number" id="saleBagsCount" step="1" min="0" value="50" oninput="updateSalePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="salePricePerKg">Unit Price / Kg (UGX)</label>
+              <input type="number" id="salePricePerKg" step="1" min="0" value="2600" required oninput="updateSalePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="saleCashCollected">Cash / MoMo Collected (UGX)</label>
+              <input type="number" id="saleCashCollected" step="1" min="0" value="1000000" required oninput="updateSalePreview()" />
+            </div>
+            <div class="form-group">
+              <label for="saleCustomer">Customer / Route Note</label>
+              <input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" />
+            </div>
+          </div>
+
+          <div class="calc-preview" id="salePreview"></div>
+
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-secondary" id="saleSubmitBtn">Save Sales Entry</button>
+            <button type="button" class="btn btn-light" onclick="resetSaleForm()">Clear Form</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Loaded, Sold &amp; Returned Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Bag Size</th>
-                <th class="num director-only">Unit Cost (UGX)</th>
-                <th class="num">Opening</th>
-                <th class="num">Restocked</th>
-                <th class="num">Used in Mill</th>
-                <th class="num">Closing Stock</th>
-                <th class="num director-only">Closing Value (UGX)</th>
+                <th>Date</th>
+                <th>Item / Route</th>
+                <th class="num">Loaded (Kg)</th>
+                <th class="num">Returned (Kg)</th>
+                <th class="num">Sold (Kg)</th>
+                <th class="num">Return %</th>
+                <th class="num">Gross Sale</th>
+                <th class="num">Cash/MoMo</th>
+                <th class="num">Credit</th>
+                <th class="num">Running Cash</th>
+                <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="packagingStockBody"></tbody>
-            <tfoot id="packagingStockFoot"></tfoot>
+            <tbody id="salesTableBody"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CREDIT LEDGER (WITH LIVE REPAYMENT REDUCTION) -->
+    <section id="tab-credit" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Record New Credit Sale</h2>
+          <form id="creditForm" onsubmit="handleCreditSubmit(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="credDate">Date</label>
+                <input type="date" id="credDate" required />
+              </div>
+              <div class="form-group">
+                <label for="credCustomer">Customer Name</label>
+                <input type="text" id="credCustomer" placeholder="e.g. Nyendo Wholesale" required />
+              </div>
+              <div class="form-group">
+                <label for="credAmount">Credit Amount (UGX)</label>
+                <input type="number" id="credAmount" step="1" min="1" required />
+              </div>
+              <div class="form-group">
+                <label for="credDueDate">Due Date</label>
+                <input type="date" id="credDueDate" required />
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <button type="submit" class="btn btn-primary">Add Credit Entry</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Record Credit Payment (Reduces Credit Balance)</h2>
+          <form id="repayForm" onsubmit="handleRepaymentSubmit(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="repayCreditSelect">Open Credit Account</label>
+                <select id="repayCreditSelect" required></select>
+              </div>
+              <div class="form-group">
+                <label for="repayDate">Payment Date</label>
+                <input type="date" id="repayDate" required />
+              </div>
+              <div class="form-group">
+                <label for="repayAmount">Amount Paid (UGX)</label>
+                <input type="number" id="repayAmount" step="1" min="1" required />
+              </div>
+              <div class="form-group">
+                <label for="repayMode">Payment Mode</label>
+                <select id="repayMode">
+                  <option value="Cash">Cash</option>
+                  <option value="MTN MoMo">MTN MoMo</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="submit" class="btn btn-secondary">Apply Payment &amp; Reduce Credit</button>
+              <button type="button" class="btn btn-light" onclick="exportCreditCsv()">Export Credit CSV</button>
+            </div>
+          </form>
         </div>
       </div>
 
       <div class="card">
-        <h2>Record Packaging Stock Restock</h2>
-        <form onsubmit="handlePackagingRestock(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Date</label>
-              <input type="date" id="pkgRestockDate" required />
-            </div>
-            <div class="form-group">
-              <label>Operator Name</label>
-              <input type="text" id="pkgRestockOperator" placeholder="Type operator name..." required />
-            </div>
-            <div class="form-group">
-              <label>Bag Size</label>
-              <select id="pkgRestockSize" onchange="syncDefaultBagCost()">
-                <option value="5kg">5kg Branded Bag</option>
-                <option value="10kg">10kg Branded Bag</option>
-                <option value="25kg">25kg Branded Bag</option>
-                <option value="50kg">50kg Branded Bag</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Quantity Received (pcs)</label>
-              <input type="number" id="pkgRestockQty" step="1" min="1" required />
-            </div>
-            <div class="form-group director-only">
-              <label>Unit Cost per Bag (UGX)</label>
-              <input type="number" id="pkgRestockUnitCost" step="1" min="1" value="600" required />
-            </div>
-            <div class="form-group">
-              <label>Batch / Delivery Note</label>
-              <input type="text" id="pkgRestockNote" placeholder="e.g. Print batch..." />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-secondary">Add to Packaging Stock</button>
-        </form>
-
-        <div class="table-wrap" style="margin-top:14px;">
+        <h2>Customer Credit &amp; Repayment Balances</h2>
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Size</th>
-                <th>Operator</th>
-                <th class="num">Qty</th>
-                <th class="num director-only">Unit Cost</th>
-                <th class="num director-only">Total (UGX)</th>
+                <th>Customer</th>
+                <th>Due Date</th>
+                <th class="num">Credit Issued</th>
+                <th class="num">Total Paid</th>
+                <th class="num">Remaining Credit</th>
+                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
-            <tbody id="packagingRestockLogBody"></tbody>
+            <tbody id="creditTableBody"></tbody>
           </table>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- DAILY SALES TAB -->
-  <div id="tab-sales" class="tab-panel">
-    <div class="card">
-      <h2>
-        <span id="saleFormTitle">Record Daily Dispatch, Returns &amp; Sales</span>
-        <button class="btn btn-light btn-sm" onclick="resetDailySaleForm()">Clear Form</button>
-      </h2>
-      <form id="saleForm" onsubmit="handleSaleSubmit(event)">
-        <input type="hidden" id="saleEditId" />
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Date</label>
-            <input type="date" id="saleDate" required />
-          </div>
-          <div class="form-group">
-            <label>Sales Operator / Rider</label>
-            <input type="text" id="saleOperator" placeholder="Type operator/rider name..." required />
-          </div>
-          <div class="form-group">
-            <label>Customer / Route Name</label>
-            <input type="text" id="saleCustomer" placeholder="Type customer or route..." required />
-          </div>
-          <div class="form-group">
-            <label>Product</label>
-            <select id="saleProduct">
-              <option value="Grade 1 Maize Flour">Grade 1 Maize Flour</option>
-              <option value="Maize Bran">Maize Bran</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Loaded Qty (kg)</label>
-            <input type="number" id="saleLoadedKg" step="0.1" min="0" required />
-          </div>
-          <div class="form-group">
-            <label>Returned Qty (kg)</label>
-            <input type="number" id="saleReturnedKg" step="0.1" min="0" value="0" required />
-          </div>
-          <div class="form-group">
-            <label>Unit Price (UGX/kg)</label>
-            <input type="number" id="salePrice" step="1" min="0" value="2200" required />
-          </div>
-          <div class="form-group">
-            <label>Payment Mode</label>
-            <select id="salePayMode">
-              <option value="Cash">Cash / MoMo</option>
-              <option value="Credit">Credit</option>
-            </select>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-secondary">Save Sales Entry</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Daily Sales &amp; Returns Log</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Operator</th>
-              <th>Customer</th>
-              <th>Product</th>
-              <th class="num">Loaded</th>
-              <th class="num">Returned</th>
-              <th class="num">Net Sold (kg)</th>
-              <th class="num">Price</th>
-              <th class="num">Total (UGX)</th>
-              <th>Mode</th>
-              <th>Edit Window</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="salesTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- CREDIT TAB -->
-  <div id="tab-credit" class="tab-panel">
-    <div class="grid-2">
+    <!-- 6. EXPENDITURES -->
+    <section id="tab-expenditures" class="tab-panel">
       <div class="card">
-        <h2>Issue New Customer Credit</h2>
-        <form id="creditForm" onsubmit="handleCreditSubmit(event)">
+        <h2>Log Daily Operational Expenditure</h2>
+        <form id="opexForm" onsubmit="handleOpexSubmit(event)">
           <div class="form-grid">
             <div class="form-group">
-              <label>Date</label>
-              <input type="date" id="credDate" required />
-            </div>
-            <div class="form-group">
-              <label>Operator Name</label>
-              <input type="text" id="credOperator" placeholder="Type operator name..." required />
-            </div>
-            <div class="form-group">
-              <label>Customer Name</label>
-              <input type="text" id="credCustomer" placeholder="Type customer name..." required />
-            </div>
-            <div class="form-group">
-              <label>Credit Amount (UGX)</label>
-              <input type="number" id="credAmount" min="1" required />
-            </div>
-            <div class="form-group">
-              <label>Due Date</label>
-              <input type="date" id="credDue" required />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary">Record Credit Sale</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>Record Credit Repayment</h2>
-        <form id="repayForm" onsubmit="handleRepaymentSubmit(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Select Open Credit Account</label>
-              <select id="repayCreditSelect" required></select>
-            </div>
-            <div class="form-group">
-              <label>Repayment Date</label>
-              <input type="date" id="repayDate" required />
-            </div>
-            <div class="form-group">
-              <label>Operator Name</label>
-              <input type="text" id="repayOperator" placeholder="Type operator name..." required />
-            </div>
-            <div class="form-group">
-              <label>Amount Paid (UGX)</label>
-              <input type="number" id="repayAmount" min="1" required />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-secondary">Record Repayment</button>
-        </form>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>Customer Credit Accounts &amp; Repayments</span>
-        <button class="btn btn-light btn-sm director-only" onclick="exportCreditCsv()">Export Credit CSV</button>
-      </h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Customer</th>
-              <th>Operator</th>
-              <th class="num">Issued (UGX)</th>
-              <th class="num">Paid (UGX)</th>
-              <th class="num">Balance (UGX)</th>
-              <th>Due Date</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="creditTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- SUPPLIER & DAILY OPEX TAB -->
-  <div id="tab-supplier" class="tab-panel">
-    <div class="grid-2">
-      <!-- ALLAN SUPPLIER LEDGER: STRICTLY DIRECTOR ONLY -->
-      <div class="card director-only">
-        <h2>ALLAN Raw Maize Supplier Ledger (Opening: 10,427,210 UGX)</h2>
-        <form onsubmit="handleSupplierPayment(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Date</label>
-              <input type="date" id="supDate" required />
-            </div>
-            <div class="form-group">
-              <label>Operator Name</label>
-              <input type="text" id="supOperator" placeholder="Type operator name..." required />
-            </div>
-            <div class="form-group">
-              <label>Entry Type</label>
-              <select id="supType">
-                <option value="Payment">Payment to ALLAN (-)</option>
-                <option value="Delivery">New Maize Delivery (+)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Amount (UGX)</label>
-              <input type="number" id="supAmount" min="1" required />
-            </div>
-            <div class="form-group">
-              <label>Reference / Note</label>
-              <input type="text" id="supNote" placeholder="e.g. MoMo / Cash receipt..." />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary">Add Supplier Entry</button>
-        </form>
-        <div class="table-wrap" style="margin-top:14px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Operator</th>
-                <th>Note</th>
-                <th class="num">Amount (UGX)</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="supplierTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- DAILY OPEX: VISIBLE TO OPERATORS & DIRECTORS -->
-      <div class="card">
-        <h2>Daily Operating Expenses (Paid Cash Outflows)</h2>
-        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-          Packaging consumption, electricity, and milling labour are recorded on the <strong>Milling, Production &amp; Packaging</strong> page.
-        </p>
-        <form onsubmit="handleOpexSubmit(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Date</label>
+              <label for="opexDate">Date</label>
               <input type="date" id="opexDate" required />
             </div>
             <div class="form-group">
-              <label>Operator Name</label>
-              <input type="text" id="opexOperator" placeholder="Type operator name..." required />
-            </div>
-            <div class="form-group">
-              <label>Category</label>
-              <select id="opexCat">
-                <option value="Fuel & Distribution">Fuel &amp; Distribution</option>
-                <option value="Mill Maintenance">Mill Maintenance</option>
+              <label for="opexCategory">Category</label>
+              <select id="opexCategory">
+                <option value="Fuel">Fuel</option>
+                <option value="Food">Food</option>
                 <option value="Casual Labour">Casual Labour</option>
-                <option value="Utilities & Admin">Utilities &amp; Admin</option>
+                <option value="Water">Water</option>
+                <option value="Driver Allowance">Driver Allowance</option>
+                <option value="Sales Commission">Sales Commission</option>
+                <option value="Repairs & Maintenance">Repairs &amp; Maintenance</option>
+                <option value="Other Expenses">Other Expenses</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Amount (UGX)</label>
-              <input type="number" id="opexAmount" min="1" required />
+              <label for="opexAmount">Amount (UGX)</label>
+              <input type="number" id="opexAmount" step="1" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="opexNote">Receipt / Notes</label>
+              <input type="text" id="opexNote" placeholder="Optional note" />
             </div>
           </div>
-          <button type="submit" class="btn btn-secondary">Record Daily Expense</button>
+          <div style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Expenditure</button>
+          </div>
         </form>
-        <div class="table-wrap" style="margin-top:14px;">
+      </div>
+
+      <div class="card">
+        <h2>Daily Operational Expenditures Log</h2>
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Date</th>
                 <th>Category</th>
-                <th>Operator</th>
+                <th>Notes</th>
                 <th class="num">Amount (UGX)</th>
                 <th>Action</th>
               </tr>
@@ -735,1184 +860,1573 @@
           </table>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- INVENTORY & MONTHLY TAB -->
-  <div id="tab-inventory" class="tab-panel">
-    <div class="card">
-      <h2>Physical Stock Reconciliation (Flour, Bran &amp; Packaging Bags)</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Item / Product</th>
-              <th class="num">Opening Stock</th>
-              <th class="num">Inflow / Output</th>
-              <th class="num">Sold / Used</th>
-              <th class="num">Closing Stock</th>
-              <th class="num director-only">Est. Unit Value (UGX)</th>
-              <th class="num director-only">Closing Stock Value (UGX)</th>
-            </tr>
-          </thead>
-          <tbody id="inventoryTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card director-only">
-      <h2>Monthly Cash Flow &amp; Production Cost Summary</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Period</th>
-              <th class="num">Gross Sales (UGX)</th>
-              <th class="num">Power + Labour + Pkg Used</th>
-              <th class="num">Daily OPEX Outflow</th>
-              <th class="num">Pkg Stock Purchases</th>
-              <th class="num">ALLAN Payments</th>
-              <th class="num">Net Cash Flow (UGX)</th>
-            </tr>
-          </thead>
-          <tbody id="monthlySummaryBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- SETTINGS & SYNC TAB (DIRECTORS ONLY) -->
-  <div id="tab-settings" class="tab-panel director-only">
-    <div class="grid-2">
+    <!-- 7. PACKAGING INVENTORY -->
+    <section id="tab-packaging" class="tab-panel">
       <div class="card">
-        <h2>Change Director &amp; Delete Password via OTP (0701721208)</h2>
-        <p style="font-size:0.85rem; color:#475569; margin-bottom:12px;">
-          This password protects record deletion and unlocks the <strong>Abia / Abel Co-Director</strong> financial views. Edits lock automatically <strong>12 hours</strong> after entry creation.
-        </p>
-        <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="sendOtpCode()">Send 6-Digit OTP to 0701721208</button>
-          <span id="otpTimerLabel" style="font-size:0.82rem; font-weight:700; color:var(--primary);"></span>
+        <h2>Live Branded Packaging Stock (5Kg, 10Kg, 25Kg, 50Kg)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bag SKU</th>
+                <th class="num">Unit Cost (UGX)</th>
+                <th class="num">Opening Stock</th>
+                <th class="num">Restocked</th>
+                <th class="num">Used in Sales</th>
+                <th class="num">Closing Stock</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="pkgSummaryBody"></tbody>
+          </table>
         </div>
-        <div id="otpPreviewBox" style="display:none; background:#fef3c7; border:1px solid #f59e0b; padding:10px; border-radius:6px; font-size:0.85rem; margin-bottom:12px;"></div>
-        <form onsubmit="verifyAndChangePassword(event)">
+      </div>
+
+      <div class="card">
+        <h2>Log Packaging Restock</h2>
+        <form id="pkgRestockForm" onsubmit="handlePkgRestockSubmit(event)">
           <div class="form-grid">
             <div class="form-group">
-              <label>Enter 6-Digit OTP</label>
-              <input type="text" id="otpInput" maxlength="6" placeholder="123456" required />
+              <label for="pkgDate">Date</label>
+              <input type="date" id="pkgDate" required />
             </div>
             <div class="form-group">
-              <label>New Password</label>
-              <input type="password" id="newDeletePwd" placeholder="Enter new password..." required />
+              <label for="pkgSize">Bag Size</label>
+              <select id="pkgSize" onchange="syncBagCostInput()">
+                <option value="5kg">5kg</option>
+                <option value="10kg">10kg</option>
+                <option value="25kg">25kg</option>
+                <option value="50kg">50kg</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pkgQty">Bags Received</label>
+              <input type="number" id="pkgQty" step="1" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="pkgUnitCost">Unit Cost (UGX)</label>
+              <input type="number" id="pkgUnitCost" step="1" min="1" value="600" required />
+            </div>
+            <div class="form-group">
+              <label for="pkgNote">Supplier / Notes</label>
+              <input type="text" id="pkgNote" placeholder="Delivery note" />
             </div>
           </div>
-          <button type="submit" class="btn btn-secondary">Verify OTP &amp; Update Password</button>
+          <div style="margin-top: 12px;">
+            <button type="submit" class="btn btn-secondary">Add Packaging Restock</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 8. SUPPLIER LEDGER (ALLAN ONLY) -->
+    <section id="tab-suppliers" class="tab-panel">
+      <div class="kpi-grid" id="supplierKpis"></div>
+
+      <div class="card">
+        <h2>Log ALLAN Maize Delivery or Cash / Credit Settlement</h2>
+        <form id="supplierForm" onsubmit="handleSupplierSubmit(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="supDate">Date</label>
+              <input type="date" id="supDate" required />
+            </div>
+            <div class="form-group">
+              <label for="supSupplier">Supplier</label>
+              <input type="text" id="supSupplier" value="ALLAN" readonly />
+            </div>
+            <div class="form-group">
+              <label for="supEntryType">Entry Type</label>
+              <select id="supEntryType">
+                <option value="Payment">Payment to ALLAN (Reduces Balance)</option>
+                <option value="Credit Delivery">Credit Maize Supply (Increases Balance)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="supAmount">Amount (UGX)</label>
+              <input type="number" id="supAmount" step="1" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="supMode">Payment Mode</label>
+              <select id="supMode">
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="MTN MoMo">MTN MoMo</option>
+                <option value="Credit (Unpaid)">Credit (Unpaid)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="supNote">Reference / Notes</label>
+              <input type="text" id="supNote" placeholder="e.g. Cash paid at Pachwa" />
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Record ALLAN Entry</button>
+          </div>
         </form>
       </div>
 
-      <div class="card" id="githubChecklistCard">
-        <h2>Backup Controls &amp; Deployment Notes</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button class="btn btn-primary btn-sm" onclick="exportFullJsonBackup()">Export Timestamped JSON</button>
-          <button class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportInput').click()">Import / Merge JSON</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetBaseline()">Reset to Baseline Data</button>
+      <div class="card">
+        <h2>ALLAN Transaction Ledger &amp; Running Balance</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Txn ID</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Mode</th>
+                <th>Notes</th>
+                <th class="num">Maize Supplied</th>
+                <th class="num">Paid / Settled</th>
+                <th class="num">Running Balance Due</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="supplierTableBody"></tbody>
+          </table>
         </div>
-        <ul class="checklist">
-          <li><strong>Repository Root:</strong> Upload as lowercase <code>index.html</code> in the root folder and deploy from <code>main</code> branch.</li>
-          <li><strong>Multi-Device Sync:</strong> Export JSON at shift close and import/merge on another device to combine entries without duplicates.</li>
-          <li><strong>Role Privacy:</strong> Operators start in restricted floor view; financial KPIs, unit costs, supplier ledgers, and audit logs require Director unlock.</li>
-        </ul>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>Security &amp; Activity Audit Trail (Abia &amp; Abel)</h2>
-      <div class="audit-log" id="auditLogBox"></div>
+    <!-- 9. CONTROL & SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Production &amp; Valuation Rates</h2>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cfgElecRate">Processing Power Rate (UGX / Clean Kg)</label>
+              <input type="number" id="cfgElecRate" step="1" min="0" value="60" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgLabourRate">Milling Labour Rate (UGX / Clean Kg)</label>
+              <input type="number" id="cfgLabourRate" step="1" min="0" value="40" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgOpeningCash">Opening Cash at Hand (UGX)</label>
+              <input type="number" id="cfgOpeningCash" step="1" value="4850000" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgAllanOpening">ALLAN Opening Balance (UGX)</label>
+              <input type="number" id="cfgAllanOpening" step="1" value="10427210" onchange="updateRatesFromSettings()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Abia Director Security &amp; Password Control</h2>
+          <div class="alert-box alert-info">
+            Only <strong>Abia</strong> can set or change passwords, download the Excel workbook or JSON backups, or reset workbook data.
+          </div>
+          <form onsubmit="handlePasswordChange(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="pwdCurrentAbia">Current Password</label>
+                <input type="password" id="pwdCurrentAbia" required />
+              </div>
+              <div class="form-group">
+                <label for="pwdNewAbia">New Password</label>
+                <input type="password" id="pwdNewAbia" minlength="4" required />
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <button type="submit" class="btn btn-primary">Save Password (Abia Only)</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Activity &amp; Security Audit Trail</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Role</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PASSWORD / ROLE MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-box">
+      <h3 id="authModalTitle">Password Verification Required</h3>
+      <p id="authModalDesc">Enter password to continue.</p>
+      <form onsubmit="submitAuthModal(event)">
+        <div class="form-group">
+          <label for="authPasswordInput">Password</label>
+          <input type="password" id="authPasswordInput" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-light" onclick="closeAuthModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm</button>
+        </div>
+      </form>
     </div>
   </div>
-</div>
 
-<!-- PASSWORD MODAL (FOR DELETE OR DIRECTOR UNLOCK) -->
-<div class="modal-backdrop" id="authModal">
-  <div class="modal">
-    <h3 id="authModalTitle">Authorization Required</h3>
-    <p id="authModalMsg">Enter the password to continue.</p>
-    <form onsubmit="confirmAuthAction(event)">
-      <div class="form-group" style="margin-bottom:14px;">
-        <label>Password</label>
-        <input type="password" id="authPwdInput" placeholder="Enter password..." required />
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-light" onclick="closeAuthModal()">Cancel</button>
-        <button type="submit" class="btn btn-primary" id="authConfirmBtn">Confirm</button>
-      </div>
-    </form>
-  </div>
-</div>
+  <div class="toast" id="toast"></div>
 
-<script>
-  const STORAGE_KEY = 'aa_distributors_tracker_final_v4';
-  const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
-  const ELEC_RATE = 60;
-  const LABOUR_RATE = 40;
+  <script>
+    const STORAGE_KEY = 'aa_distributors_tracker_v2026';
 
-  const BAG_UNIT_COSTS = {
-    '5kg': 600,
-    '10kg': 680,
-    '25kg': 860,
-    '50kg': 1250
-  };
-
-  const BASELINE_STATE = {
-    deletePassword: 'Gloria',
-    activeRole: 'Standard Operator',
-    lastBackupAt: null,
-    changesSinceBackup: 0,
-    openingCash: 4850000,
-    openingFlourKg: 3200,
-    openingBranKg: 1450,
-    allanOpeningBalance: 10427210,
-    openingPackagingStock: {
+    const DEFAULT_BAG_COSTS = {
       '5kg': 600,
-      '10kg': 450,
-      '25kg': 300,
-      '50kg': 220
-    },
-    packagingRestocks: [
-      { id: 'pk1', date: '2026-12-08', size: '10kg', operator: '', qty: 400, unitCost: 680, note: 'Initial Dec restock', createdAt: Date.now() - 28 * 3600 * 1000 },
-      { id: 'pk2', date: '2026-12-08', size: '25kg', operator: '', qty: 200, unitCost: 860, note: 'Initial Dec restock', createdAt: Date.now() - 28 * 3600 * 1000 }
-    ],
-    mtdReference: {
-      nov1to9Sales: 18450000,
-      dec1to9Sales: 21340000,
-      fullNovSales: 58900000,
-      nov1to9FlourKg: 8386,
-      dec1to9FlourKg: 9700,
-      fullNovFlourKg: 26772
-    },
-    millingRuns: [
-      {
-        id: 'm1', date: '2026-12-08', operator: '', rawKg: 4200, lossKg: 120, flourKg: 2940, branKg: 1140, hours: 5.5,
-        bags5: 80, bags10: 90, bags25: 40, bags50: 12, pkgExtra: 0,
-        createdAt: Date.now() - 36 * 3600 * 1000
+      '10kg': 680,
+      '25kg': 860,
+      '50kg': 1250
+    };
+
+    const BASELINE_STATE = {
+      directorPassword: 'Abia',
+      activeRole: 'Operations Manager',
+      activeTab: 'mom',
+      elecRate: 60,
+      labourRate: 40,
+      openingCash: 4850000,
+      openingFlourKg: 3200,
+      openingBranKg: 1450,
+      allanOpeningBalance: 10427210,
+      openingPackaging: {
+        '5kg': 600,
+        '10kg': 450,
+        '25kg': 300,
+        '50kg': 220
       },
-      {
-        id: 'm2', date: '2026-12-09', operator: '', rawKg: 5000, lossKg: 150, flourKg: 3510, branKg: 1340, hours: 6.5,
-        bags5: 100, bags10: 110, bags25: 48, bags50: 14, pkgExtra: 0,
-        createdAt: Date.now() - 2 * 3600 * 1000
-      }
-    ],
-    sales: [
-      { id: 's1', date: '2026-12-08', operator: '', customer: '', product: 'Grade 1 Maize Flour', loadedKg: 3000, returnedKg: 150, price: 2200, payMode: 'Cash', createdAt: Date.now() - 30 * 3600 * 1000 },
-      { id: 's2', date: '2026-12-09', operator: '', customer: '', product: 'Grade 1 Maize Flour', loadedKg: 3200, returnedKg: 100, price: 2200, payMode: 'Cash', createdAt: Date.now() - 1 * 3600 * 1000 },
-      { id: 's3', date: '2026-12-09', operator: '', customer: '', product: 'Maize Bran', loadedKg: 1200, returnedKg: 0, price: 850, payMode: 'Cash', createdAt: Date.now() - 1 * 3600 * 1000 }
-    ],
-    credits: [
-      { id: 'c1', date: '2026-12-06', operator: '', customer: '', amount: 1760000, dueDate: '2026-12-16', createdAt: Date.now() - 72 * 3600 * 1000 },
-      { id: 'c2', date: '2026-12-09', operator: '', customer: '', amount: 1100000, dueDate: '2026-12-19', createdAt: Date.now() - 2 * 3600 * 1000 }
-    ],
-    repayments: [
-      { id: 'r1', creditId: 'c1', date: '2026-12-08', operator: '', amount: 760000, createdAt: Date.now() - 24 * 3600 * 1000 }
-    ],
-    supplierEntries: [
-      { id: 'sup1', date: '2026-12-07', type: 'Payment', operator: '', note: 'Batch settlement', amount: 3500000, createdAt: Date.now() - 48 * 3600 * 1000 }
-    ],
-    opex: [
-      { id: 'op2', date: '2026-12-09', category: 'Fuel & Distribution', operator: '', amount: 310000, createdAt: Date.now() - 3 * 3600 * 1000 }
-    ],
-    auditLogs: [
-      { time: new Date().toISOString(), text: 'Tracker initialized with role-based visibility controls.' }
-    ]
-  };
-
-  let state = loadState();
-  // Always start session in Standard Operator mode unless unlocked in current session for security
-  let sessionDirectorRole = null;
-  let pendingAuthCallback = null;
-  let activeOtp = null;
-  let otpExpiresAt = 0;
-
-  function isDirector() {
-    return sessionDirectorRole === 'Abia (Co-Director)' || sessionDirectorRole === 'Abel (Co-Director)';
-  }
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return JSON.parse(JSON.stringify(BASELINE_STATE));
-      const parsed = JSON.parse(raw);
-      const merged = Object.assign(JSON.parse(JSON.stringify(BASELINE_STATE)), parsed);
-      merged.openingPackagingStock = Object.assign(
-        { '5kg': 600, '10kg': 450, '25kg': 300, '50kg': 220 },
-        parsed.openingPackagingStock || {}
-      );
-      return merged;
-    } catch (e) {
-      return JSON.parse(JSON.stringify(BASELINE_STATE));
-    }
-  }
-
-  function saveState(markChange = true) {
-    if (markChange) state.changesSinceBackup = (state.changesSinceBackup || 0) + 1;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    renderAll();
-  }
-
-  function addAudit(text) {
-    state.auditLogs.unshift({ time: new Date().toLocaleString(), text });
-    if (state.auditLogs.length > 60) state.auditLogs.pop();
-  }
-
-  function fmt(n) {
-    return Math.round(Number(n) || 0).toLocaleString('en-US');
-  }
-
-  function isEditable(createdAt) {
-    if (!createdAt) return true;
-    return (Date.now() - Number(createdAt)) <= TWELVE_HOURS_MS;
-  }
-
-  function editWindowBadge(createdAt) {
-    if (!createdAt) return '<span class="badge badge-green">Open</span>';
-    const remainingMs = TWELVE_HOURS_MS - (Date.now() - Number(createdAt));
-    if (remainingMs <= 0) {
-      return '<span class="badge badge-red">Locked (&gt;12h)</span>';
-    }
-    const hrs = Math.floor(remainingMs / (3600 * 1000));
-    const mins = Math.floor((remainingMs % (3600 * 1000)) / (60 * 1000));
-    return `<span class="badge badge-blue">${hrs}h ${mins}m left</span>`;
-  }
-
-  function switchTab(tabName) {
-    const dirOnlyTabs = ['dashboard', 'settings'];
-    if (dirOnlyTabs.includes(tabName) && !isDirector()) {
-      tabName = 'milling';
-    }
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
-    });
-    document.querySelectorAll('.tab-panel').forEach(panel => {
-      panel.classList.toggle('active', panel.id === 'tab-' + tabName);
-    });
-  }
-
-  function switchToOperator() {
-    sessionDirectorRole = null;
-    state.activeRole = 'Standard Operator';
-    addAudit('Switched to Standard Operator view');
-    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-    if (activeTab === 'dashboard' || activeTab === 'settings') {
-      switchTab('milling');
-    }
-    saveState(false);
-  }
-
-  function promptDirectorUnlock(targetRole) {
-    if (sessionDirectorRole === targetRole) {
-      switchTab('dashboard');
-      return;
-    }
-    openAuthModal(
-      `Unlock ${targetRole}`,
-      `Enter the Director password to unlock full financial summaries, supplier balances, and audit logs for ${targetRole}.`,
-      'Unlock View',
-      'btn-primary',
-      () => {
-        sessionDirectorRole = targetRole;
-        state.activeRole = targetRole;
-        addAudit(`Unlocked Director view: ${targetRole}`);
-        saveState(false);
-        switchTab('dashboard');
-      }
-    );
-  }
-
-  function calcRunPackagingCost(r) {
-    const c5 = Number(r.bags5 || 0) * BAG_UNIT_COSTS['5kg'];
-    const c10 = Number(r.bags10 || 0) * BAG_UNIT_COSTS['10kg'];
-    const c25 = Number(r.bags25 || 0) * BAG_UNIT_COSTS['25kg'];
-    const c50 = Number(r.bags50 || 0) * BAG_UNIT_COSTS['50kg'];
-    return c5 + c10 + c25 + c50 + Number(r.pkgExtra || 0);
-  }
-
-  function updateMillingPreview() {
-    const rawKg = Number(document.getElementById('millRawKg').value || 0);
-    const lossKg = Number(document.getElementById('millLossKg').value || 0);
-    const cleanKg = Math.max(0, rawKg - lossKg);
-    const b5 = Number(document.getElementById('millBags5').value || 0);
-    const b10 = Number(document.getElementById('millBags10').value || 0);
-    const b25 = Number(document.getElementById('millBags25').value || 0);
-    const b50 = Number(document.getElementById('millBags50').value || 0);
-    const totalBags = b5 + b10 + b25 + b50;
-
-    if (!isDirector()) {
-      document.getElementById('millingCostPreview').innerHTML = `
-        <span>Clean Maize: <strong>${fmt(cleanKg)} kg</strong></span>
-        <span>Total Bags Deducted from Stock: <strong>${fmt(totalBags)} pcs</strong> (5kg: ${b5}, 10kg: ${b10}, 25kg: ${b25}, 50kg: ${b50})</span>
-      `;
-      return;
-    }
-
-    const powerCost = cleanKg * ELEC_RATE;
-    const labourCost = cleanKg * LABOUR_RATE;
-    const pkgCost = calcRunPackagingCost({
-      bags5: b5,
-      bags10: b10,
-      bags25: b25,
-      bags50: b50,
-      pkgExtra: document.getElementById('millPkgExtra').value
-    });
-    const totalCost = powerCost + labourCost + pkgCost;
-
-    document.getElementById('millingCostPreview').innerHTML = `
-      <span>Clean Maize: <strong>${fmt(cleanKg)} kg</strong></span>
-      <span>Electricity (@ 60 UGX/kg): <strong>UGX ${fmt(powerCost)}</strong></span>
-      <span>Labour (@ 40 UGX/kg): <strong>UGX ${fmt(labourCost)}</strong></span>
-      <span>Packaging Cost (Bags Used): <strong>UGX ${fmt(pkgCost)}</strong></span>
-      <span>Total Production Cost: <strong>UGX ${fmt(totalCost)}</strong></span>
-    `;
-  }
-
-  function syncDefaultBagCost() {
-    const size = document.getElementById('pkgRestockSize').value;
-    document.getElementById('pkgRestockUnitCost').value = BAG_UNIT_COSTS[size] || 600;
-  }
-
-  function computeMetrics() {
-    let totalRawKg = 0, totalCleanKg = 0, totalFlourProd = 0, totalBranProd = 0;
-    let totalPowerCost = 0, totalLabourCost = 0, totalPkgUsedCost = 0;
-    const bagsUsed = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
-
-    state.millingRuns.forEach(r => {
-      const cleanKg = Math.max(0, Number(r.rawKg || 0) - Number(r.lossKg || 0));
-      const pwr = cleanKg * ELEC_RATE;
-      const lab = cleanKg * LABOUR_RATE;
-      const pkg = calcRunPackagingCost(r);
-      totalRawKg += Number(r.rawKg || 0);
-      totalCleanKg += cleanKg;
-      totalFlourProd += Number(r.flourKg || 0);
-      totalBranProd += Number(r.branKg || 0);
-      totalPowerCost += pwr;
-      totalLabourCost += lab;
-      totalPkgUsedCost += pkg;
-
-      bagsUsed['5kg'] += Number(r.bags5 || 0);
-      bagsUsed['10kg'] += Number(r.bags10 || 0);
-      bagsUsed['25kg'] += Number(r.bags25 || 0);
-      bagsUsed['50kg'] += Number(r.bags50 || 0);
-    });
-
-    const totalProdCost = totalPowerCost + totalLabourCost + totalPkgUsedCost;
-
-    const bagsRestocked = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
-    let totalPkgPurchaseSpend = 0;
-    (state.packagingRestocks || []).forEach(pk => {
-      const qty = Number(pk.qty || 0);
-      const cost = qty * Number(pk.unitCost || 0);
-      if (bagsRestocked[pk.size] !== undefined) bagsRestocked[pk.size] += qty;
-      totalPkgPurchaseSpend += cost;
-    });
-
-    const packagingLedger = ['5kg', '10kg', '25kg', '50kg'].map(size => {
-      const opening = Number((state.openingPackagingStock || {})[size] || 0);
-      const restocked = bagsRestocked[size];
-      const used = bagsUsed[size];
-      const closing = opening + restocked - used;
-      const unitCost = BAG_UNIT_COSTS[size];
-      const closingValue = closing * unitCost;
-      return { size, unitCost, opening, restocked, used, closing, closingValue };
-    });
-
-    const totalPkgClosingQty = packagingLedger.reduce((s, r) => s + r.closing, 0);
-    const totalPkgClosingValue = packagingLedger.reduce((s, r) => s + r.closingValue, 0);
-
-    let grossSales = 0, cashSales = 0, creditSales = 0, flourSoldKg = 0, branSoldKg = 0, totalReturnsKg = 0;
-    state.sales.forEach(s => {
-      const netKg = Math.max(0, Number(s.loadedKg || 0) - Number(s.returnedKg || 0));
-      const lineTotal = netKg * Number(s.price || 0);
-      grossSales += lineTotal;
-      totalReturnsKg += Number(s.returnedKg || 0);
-      if (s.payMode === 'Credit') creditSales += lineTotal;
-      else cashSales += lineTotal;
-      if (s.product === 'Grade 1 Maize Flour') flourSoldKg += netKg;
-      else branSoldKg += netKg;
-    });
-
-    let totalCreditIssued = 0;
-    state.credits.forEach(c => { totalCreditIssued += Number(c.amount || 0); });
-    let totalRepaid = 0;
-    state.repayments.forEach(r => { totalRepaid += Number(r.amount || 0); });
-    const openCreditBalance = Math.max(0, totalCreditIssued - totalRepaid);
-
-    let allanDeliveries = 0, allanPayments = 0;
-    state.supplierEntries.forEach(e => {
-      if (e.type === 'Delivery') allanDeliveries += Number(e.amount || 0);
-      else allanPayments += Number(e.amount || 0);
-    });
-    const allanBalanceDue = Number(state.allanOpeningBalance || 0) + allanDeliveries - allanPayments;
-
-    let totalOpex = 0;
-    state.opex.forEach(o => { totalOpex += Number(o.amount || 0); });
-
-    const closingFlourKg = Number(state.openingFlourKg || 0) + totalFlourProd - flourSoldKg;
-    const closingBranKg = Number(state.openingBranKg || 0) + totalBranProd - branSoldKg;
-
-    const netCashFlow = cashSales + totalRepaid - (totalPowerCost + totalLabourCost) - totalOpex - totalPkgPurchaseSpend - allanPayments;
-    const cashAtHand = Number(state.openingCash || 0) + netCashFlow;
-
-    return {
-      totalRawKg, totalCleanKg, totalFlourProd, totalBranProd,
-      totalPowerCost, totalLabourCost, totalPkgUsedCost, totalProdCost,
-      packagingLedger, totalPkgClosingQty, totalPkgClosingValue, totalPkgPurchaseSpend,
-      grossSales, cashSales, creditSales, flourSoldKg, branSoldKg, totalReturnsKg,
-      totalCreditIssued, totalRepaid, openCreditBalance,
-      allanDeliveries, allanPayments, allanBalanceDue,
-      totalOpex, closingFlourKg, closingBranKg, netCashFlow, cashAtHand
-    };
-  }
-
-  function renderAll() {
-    const dir = isDirector();
-    document.body.classList.toggle('is-director', dir);
-
-    const activeLabel = dir ? sessionDirectorRole : 'Standard Operator';
-    document.getElementById('roleBadge').textContent = `View: ${activeLabel}`;
-    document.getElementById('headerSubtitle').textContent = dir
-      ? 'Pachwa Factory, Kagadi District • Capacity: 700–800 kg/hr • Electricity: 60 UGX/kg • Labour: 40 UGX/kg + Packaging'
-      : 'Pachwa Factory, Kagadi District • Daily Floor, Packaging Stock & Sales Operations';
-
-    document.getElementById('roleContextNotice').innerHTML = dir
-      ? `<strong>${sessionDirectorRole} Active:</strong> Full executive visibility unlocked (cash flow, unit costs, supplier ledger &amp; audit trail).`
-      : `<strong>Operator Mode:</strong> Showing daily production, packaging stock, sales, credit &amp; daily expenses only.`;
-
-    document.getElementById('tabBtnSupplierOpex').textContent = dir ? 'ALLAN Supplier & Daily OPEX' : 'Daily OPEX';
-    document.getElementById('tabBtnInventory').textContent = dir ? 'Inventory & Monthly MTD' : 'Stock Reconciliation';
-    document.getElementById('millingLogHeading').textContent = dir
-      ? 'Milling & Packaging Production Log (Power @ 60 UGX/kg • Labour @ 40 UGX/kg • Packaging)'
-      : 'Milling & Packaging Production Log';
-
-    const pill = document.getElementById('backupStatusPill');
-    if (!state.lastBackupAt) {
-      pill.className = 'pill warn';
-      pill.textContent = `Backup: Not Exported (${state.changesSinceBackup || 0})`;
-    } else if ((state.changesSinceBackup || 0) > 0) {
-      pill.className = 'pill warn';
-      pill.textContent = `Backup: ${state.changesSinceBackup} unsaved`;
-    } else {
-      pill.className = 'pill ok';
-      pill.textContent = `Synced (${state.lastBackupAt})`;
-    }
-
-    const m = computeMetrics();
-
-    if (dir) {
-      document.getElementById('dashboardKpis').innerHTML = `
-        <div class="kpi-card">
-          <div class="label">Estimated Cash at Hand</div>
-          <div class="value">UGX ${fmt(m.cashAtHand)}</div>
-          <div class="sub">Net Flow: UGX ${fmt(m.netCashFlow)}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Gross Sales (Net Kg)</div>
-          <div class="value">UGX ${fmt(m.grossSales)}</div>
-          <div class="sub">Returns: ${fmt(m.totalReturnsKg)} kg</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Production Cost (Pwr+Lab+Pkg)</div>
-          <div class="value">UGX ${fmt(m.totalProdCost)}</div>
-          <div class="sub">Pkg Used: UGX ${fmt(m.totalPkgUsedCost)}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">ALLAN Balance Due</div>
-          <div class="value">UGX ${fmt(m.allanBalanceDue)}</div>
-          <div class="sub">Paid: UGX ${fmt(m.allanPayments)}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Closing Flour &amp; Pkg Stock</div>
-          <div class="value">${fmt(m.closingFlourKg)} kg</div>
-          <div class="sub">Bags: ${fmt(m.totalPkgClosingQty)} pcs (UGX ${fmt(m.totalPkgClosingValue)})</div>
-        </div>
-      `;
-
-      const ref = state.mtdReference;
-      const salesVar = ref.dec1to9Sales - ref.nov1to9Sales;
-      const flourVar = ref.dec1to9FlourKg - ref.nov1to9FlourKg;
-      document.getElementById('mtdTableBody').innerHTML = `
-        <tr>
-          <td><strong>Sales Revenue (UGX)</strong></td>
-          <td class="num">${fmt(ref.nov1to9Sales)}</td>
-          <td class="num">${fmt(ref.dec1to9Sales)}</td>
-          <td class="num">${fmt(ref.fullNovSales)}</td>
-          <td class="num"><span class="badge badge-green">+${fmt(salesVar)}</span></td>
-        </tr>
-        <tr>
-          <td><strong>Flour Volume (kg)</strong></td>
-          <td class="num">${fmt(ref.nov1to9FlourKg)}</td>
-          <td class="num">${fmt(ref.dec1to9FlourKg)}</td>
-          <td class="num">${fmt(ref.fullNovFlourKg)}</td>
-          <td class="num"><span class="badge badge-green">+${fmt(flourVar)} kg</span></td>
-        </tr>
-      `;
-
-      const totalPkgOpen = m.packagingLedger.reduce((s, r) => s + r.opening, 0);
-      const totalPkgIn = m.packagingLedger.reduce((s, r) => s + r.restocked, 0);
-      const totalPkgOut = m.packagingLedger.reduce((s, r) => s + r.used, 0);
-
-      document.getElementById('snapshotTableBody').innerHTML = `
-        <tr>
-          <td><strong>Grade 1 Flour (kg)</strong></td>
-          <td class="num">${fmt(state.openingFlourKg)}</td>
-          <td class="num">${fmt(m.totalFlourProd)}</td>
-          <td class="num">${fmt(m.flourSoldKg)}</td>
-          <td class="num"><strong>${fmt(m.closingFlourKg)}</strong></td>
-        </tr>
-        <tr>
-          <td><strong>Maize Bran (kg)</strong></td>
-          <td class="num">${fmt(state.openingBranKg)}</td>
-          <td class="num">${fmt(m.totalBranProd)}</td>
-          <td class="num">${fmt(m.branSoldKg)}</td>
-          <td class="num"><strong>${fmt(m.closingBranKg)}</strong></td>
-        </tr>
-        <tr>
-          <td><strong>Packaging Bags (pcs)</strong></td>
-          <td class="num">${fmt(totalPkgOpen)}</td>
-          <td class="num">${fmt(totalPkgIn)}</td>
-          <td class="num">${fmt(totalPkgOut)}</td>
-          <td class="num"><strong>${fmt(m.totalPkgClosingQty)}</strong></td>
-        </tr>
-        <tr>
-          <td><strong>ALLAN Account (UGX)</strong></td>
-          <td class="num">${fmt(state.allanOpeningBalance)}</td>
-          <td class="num">${fmt(m.allanDeliveries)}</td>
-          <td class="num">${fmt(m.allanPayments)}</td>
-          <td class="num"><strong>${fmt(m.allanBalanceDue)}</strong></td>
-        </tr>
-      `;
-    }
-
-    document.getElementById('millingTableBody').innerHTML = state.millingRuns.map(r => {
-      const cleanKg = Math.max(0, Number(r.rawKg || 0) - Number(r.lossKg || 0));
-      const yieldPct = cleanKg > 0 ? (((Number(r.flourKg || 0) + Number(r.branKg || 0)) / cleanKg) * 100).toFixed(1) : '0.0';
-      const powerCost = cleanKg * ELEC_RATE;
-      const labourCost = cleanKg * LABOUR_RATE;
-      const pkgCost = calcRunPackagingCost(r);
-      const totalRunCost = powerCost + labourCost + pkgCost;
-      const totalBagsRun = Number(r.bags5 || 0) + Number(r.bags10 || 0) + Number(r.bags25 || 0) + Number(r.bags50 || 0);
-      const editable = isEditable(r.createdAt);
-      return `
-        <tr>
-          <td>${r.date}</td>
-          <td>${r.operator || '<em>Blank</em>'}</td>
-          <td class="num">${fmt(r.rawKg)}</td>
-          <td class="num">${fmt(cleanKg)}</td>
-          <td class="num">${fmt(r.flourKg)}</td>
-          <td class="num">${fmt(r.branKg)}</td>
-          <td class="num">${yieldPct}%</td>
-          <td class="num">${fmt(totalBagsRun)} pcs</td>
-          <td class="num director-only">${fmt(powerCost)}</td>
-          <td class="num director-only">${fmt(labourCost)}</td>
-          <td class="num director-only">${fmt(pkgCost)}</td>
-          <td class="num director-only"><strong>${fmt(totalRunCost)}</strong></td>
-          <td>${editWindowBadge(r.createdAt)}</td>
-          <td>
-            <div class="action-group">
-              <button class="btn btn-light btn-sm" ${editable ? '' : 'disabled'} onclick="editMillingRun('${r.id}')">Edit</button>
-              <button class="btn btn-danger btn-sm" onclick="requestDelete('millingRuns', '${r.id}', 'Milling Run (${r.date})')">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    const totalPkgOpen = m.packagingLedger.reduce((s, r) => s + r.opening, 0);
-    const totalPkgIn = m.packagingLedger.reduce((s, r) => s + r.restocked, 0);
-    const totalPkgOut = m.packagingLedger.reduce((s, r) => s + r.used, 0);
-
-    document.getElementById('pkgStockTotalBadge').textContent = `Stock Value: UGX ${fmt(m.totalPkgClosingValue)}`;
-    document.getElementById('packagingStockBody').innerHTML = m.packagingLedger.map(row => `
-      <tr>
-        <td><strong>${row.size} Branded Bag</strong></td>
-        <td class="num director-only">${fmt(row.unitCost)}</td>
-        <td class="num">${fmt(row.opening)}</td>
-        <td class="num">${fmt(row.restocked)}</td>
-        <td class="num">${fmt(row.used)}</td>
-        <td class="num"><strong>${fmt(row.closing)}</strong></td>
-        <td class="num director-only"><strong>${fmt(row.closingValue)}</strong></td>
-      </tr>
-    `).join('');
-
-    document.getElementById('packagingStockFoot').innerHTML = `
-      <tr>
-        <td>TOTAL BAGS</td>
-        <td class="director-only"></td>
-        <td class="num">${fmt(totalPkgOpen)}</td>
-        <td class="num">${fmt(totalPkgIn)}</td>
-        <td class="num">${fmt(totalPkgOut)}</td>
-        <td class="num">${fmt(m.totalPkgClosingQty)}</td>
-        <td class="num director-only">${fmt(m.totalPkgClosingValue)}</td>
-      </tr>
-    `;
-
-    document.getElementById('packagingRestockLogBody').innerHTML = (state.packagingRestocks || []).map(pk => {
-      const total = Number(pk.qty || 0) * Number(pk.unitCost || 0);
-      return `
-        <tr>
-          <td>${pk.date}</td>
-          <td><span class="badge badge-blue">${pk.size}</span></td>
-          <td>${pk.operator || '<em>Blank</em>'}</td>
-          <td class="num">${fmt(pk.qty)}</td>
-          <td class="num director-only">${fmt(pk.unitCost)}</td>
-          <td class="num director-only"><strong>${fmt(total)}</strong></td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="requestDelete('packagingRestocks', '${pk.id}', 'Packaging Restock (${pk.size} - ${pk.date})')">Delete</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    document.getElementById('salesTableBody').innerHTML = state.sales.map(s => {
-      const netKg = Math.max(0, Number(s.loadedKg || 0) - Number(s.returnedKg || 0));
-      const total = netKg * Number(s.price || 0);
-      const editable = isEditable(s.createdAt);
-      return `
-        <tr>
-          <td>${s.date}</td>
-          <td>${s.operator || '<em>Blank</em>'}</td>
-          <td>${s.customer || '<em>Blank</em>'}</td>
-          <td>${s.product}</td>
-          <td class="num">${fmt(s.loadedKg)}</td>
-          <td class="num">${fmt(s.returnedKg)}</td>
-          <td class="num"><strong>${fmt(netKg)}</strong></td>
-          <td class="num">${fmt(s.price)}</td>
-          <td class="num"><strong>${fmt(total)}</strong></td>
-          <td><span class="badge ${s.payMode === 'Credit' ? 'badge-amber' : 'badge-green'}">${s.payMode}</span></td>
-          <td>${editWindowBadge(s.createdAt)}</td>
-          <td>
-            <div class="action-group">
-              <button class="btn btn-light btn-sm" ${editable ? '' : 'disabled'} onclick="editSaleEntry('${s.id}')">Edit</button>
-              <button class="btn btn-danger btn-sm" onclick="requestDelete('sales', '${s.id}', 'Sale (${s.date} - ${s.product})')">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    const repaySelect = document.getElementById('repayCreditSelect');
-    repaySelect.innerHTML = state.credits.map(c => {
-      const paid = state.repayments.filter(r => r.creditId === c.id).reduce((sum, r) => sum + Number(r.amount || 0), 0);
-      const bal = Math.max(0, Number(c.amount || 0) - paid);
-      return `<option value="${c.id}">${c.date} • ${c.customer || 'Unnamed'} — Bal: UGX ${fmt(bal)}</option>`;
-    }).join('');
-
-    document.getElementById('creditTableBody').innerHTML = state.credits.map(c => {
-      const paid = state.repayments.filter(r => r.creditId === c.id).reduce((sum, r) => sum + Number(r.amount || 0), 0);
-      const bal = Math.max(0, Number(c.amount || 0) - paid);
-      const statusBadge = bal === 0
-        ? '<span class="badge badge-green">Cleared</span>'
-        : '<span class="badge badge-amber">Open</span>';
-      return `
-        <tr>
-          <td>${c.date}</td>
-          <td>${c.customer || '<em>Blank</em>'}</td>
-          <td>${c.operator || '<em>Blank</em>'}</td>
-          <td class="num">${fmt(c.amount)}</td>
-          <td class="num">${fmt(paid)}</td>
-          <td class="num"><strong>${fmt(bal)}</strong></td>
-          <td>${c.dueDate}</td>
-          <td>${statusBadge}</td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="requestDelete('credits', '${c.id}', 'Credit Account (${c.customer || c.date})')">Delete</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    if (dir) {
-      document.getElementById('supplierTableBody').innerHTML = state.supplierEntries.map(e => `
-        <tr>
-          <td>${e.date}</td>
-          <td><span class="badge ${e.type === 'Delivery' ? 'badge-blue' : 'badge-green'}">${e.type}</span></td>
-          <td>${e.operator || '<em>Blank</em>'}</td>
-          <td>${e.note || ''}</td>
-          <td class="num"><strong>${fmt(e.amount)}</strong></td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="requestDelete('supplierEntries', '${e.id}', 'Supplier Entry (${e.date})')">Delete</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    document.getElementById('opexTableBody').innerHTML = state.opex.map(o => `
-      <tr>
-        <td>${o.date}</td>
-        <td>${o.category}</td>
-        <td>${o.operator || '<em>Blank</em>'}</td>
-        <td class="num"><strong>${fmt(o.amount)}</strong></td>
-        <td>
-          <button class="btn btn-danger btn-sm" onclick="requestDelete('opex', '${o.id}', 'Expense (${o.category})')">Delete</button>
-        </td>
-      </tr>
-    `).join('');
-
-    document.getElementById('inventoryTableBody').innerHTML = `
-      <tr>
-        <td><strong>Grade 1 Maize Flour (kg)</strong></td>
-        <td class="num">${fmt(state.openingFlourKg)}</td>
-        <td class="num">${fmt(m.totalFlourProd)}</td>
-        <td class="num">${fmt(m.flourSoldKg)}</td>
-        <td class="num"><strong>${fmt(m.closingFlourKg)}</strong></td>
-        <td class="num director-only">2,200</td>
-        <td class="num director-only"><strong>${fmt(m.closingFlourKg * 2200)}</strong></td>
-      </tr>
-      <tr>
-        <td><strong>Maize Bran (kg)</strong></td>
-        <td class="num">${fmt(state.openingBranKg)}</td>
-        <td class="num">${fmt(m.totalBranProd)}</td>
-        <td class="num">${fmt(m.branSoldKg)}</td>
-        <td class="num"><strong>${fmt(m.closingBranKg)}</strong></td>
-        <td class="num director-only">850</td>
-        <td class="num director-only"><strong>${fmt(m.closingBranKg * 850)}</strong></td>
-      </tr>
-      ${m.packagingLedger.map(row => `
-        <tr>
-          <td><strong>Packaging Bags — ${row.size} (pcs)</strong></td>
-          <td class="num">${fmt(row.opening)}</td>
-          <td class="num">${fmt(row.restocked)}</td>
-          <td class="num">${fmt(row.used)}</td>
-          <td class="num"><strong>${fmt(row.closing)}</strong></td>
-          <td class="num director-only">${fmt(row.unitCost)}</td>
-          <td class="num director-only"><strong>${fmt(row.closingValue)}</strong></td>
-        </tr>
-      `).join('')}
-    `;
-
-    if (dir) {
-      document.getElementById('monthlySummaryBody').innerHTML = `
-        <tr>
-          <td><strong>Current Active Period (Logged)</strong></td>
-          <td class="num">${fmt(m.grossSales)}</td>
-          <td class="num">${fmt(m.totalProdCost)}</td>
-          <td class="num">${fmt(m.totalOpex)}</td>
-          <td class="num">${fmt(m.totalPkgPurchaseSpend)}</td>
-          <td class="num">${fmt(m.allanPayments)}</td>
-          <td class="num"><strong>${fmt(m.netCashFlow)}</strong></td>
-        </tr>
-      `;
-
-      document.getElementById('auditLogBox').innerHTML = state.auditLogs.map(item => `
-        <div class="audit-item"><strong>[${item.time}]</strong> ${item.text}</div>
-      `).join('');
-    }
-
-    updateMillingPreview();
-  }
-
-  function handleMillingSubmit(e) {
-    e.preventDefault();
-    const editId = document.getElementById('millingEditId').value;
-    const payload = {
-      id: editId || ('m_' + Date.now()),
-      date: document.getElementById('millDate').value,
-      operator: document.getElementById('millOperator').value.trim(),
-      rawKg: Number(document.getElementById('millRawKg').value),
-      lossKg: Number(document.getElementById('millLossKg').value),
-      flourKg: Number(document.getElementById('millFlourKg').value),
-      branKg: Number(document.getElementById('millBranKg').value),
-      hours: Number(document.getElementById('millHours').value),
-      bags5: Number(document.getElementById('millBags5').value || 0),
-      bags10: Number(document.getElementById('millBags10').value || 0),
-      bags25: Number(document.getElementById('millBags25').value || 0),
-      bags50: Number(document.getElementById('millBags50').value || 0),
-      pkgExtra: Number(document.getElementById('millPkgExtra').value || 0),
-      createdAt: editId ? (state.millingRuns.find(x => x.id === editId)?.createdAt || Date.now()) : Date.now()
-    };
-
-    if (editId) {
-      const idx = state.millingRuns.findIndex(x => x.id === editId);
-      if (idx !== -1) {
-        if (!isEditable(state.millingRuns[idx].createdAt)) {
-          alert('This entry is past the 12-hour edit window.');
-          return;
+      mtdReference: {
+        mtdSales: 21340000,
+        lmtdSales: 18450000,
+        mtdFlourKg: 9700,
+        lmtdFlourKg: 8386
+      },
+      millingBatches: [
+        {
+          id: 'mb-1',
+          batchId: 'MM-001',
+          date: '2026-11-26',
+          supplier: 'ALLAN',
+          rawKg: 5886,
+          lossKg: 283,
+          priceKg: 1370,
+          flourKg: 3232,
+          branKg: 2326.7
+        },
+        {
+          id: 'mb-2',
+          batchId: 'MM-002',
+          date: '2026-11-30',
+          supplier: 'ALLAN',
+          rawKg: 3255,
+          lossKg: 72.6,
+          priceKg: 1300,
+          flourKg: 1862,
+          branKg: 1284.5
         }
-        state.millingRuns[idx] = payload;
-        addAudit(`Edited milling & packaging run ${payload.date} by ${payload.operator}`);
-      }
-    } else {
-      state.millingRuns.unshift(payload);
-      addAudit(`Recorded milling run (${payload.rawKg} kg raw) by ${payload.operator}`);
-    }
-    resetMillingForm();
-    saveState(true);
-  }
-
-  function editMillingRun(id) {
-    const r = state.millingRuns.find(x => x.id === id);
-    if (!r || !isEditable(r.createdAt)) return;
-    document.getElementById('millingEditId').value = r.id;
-    document.getElementById('millDate').value = r.date;
-    document.getElementById('millOperator').value = r.operator || '';
-    document.getElementById('millRawKg').value = r.rawKg;
-    document.getElementById('millLossKg').value = r.lossKg;
-    document.getElementById('millFlourKg').value = r.flourKg;
-    document.getElementById('millBranKg').value = r.branKg;
-    document.getElementById('millHours').value = r.hours;
-    document.getElementById('millBags5').value = r.bags5 || 0;
-    document.getElementById('millBags10').value = r.bags10 || 0;
-    document.getElementById('millBags25').value = r.bags25 || 0;
-    document.getElementById('millBags50').value = r.bags50 || 0;
-    document.getElementById('millPkgExtra').value = r.pkgExtra || 0;
-    document.getElementById('millingFormTitle').textContent = 'Edit Milling & Packaging Run (Within 12h Window)';
-    updateMillingPreview();
-    switchTab('milling');
-  }
-
-  function resetMillingForm() {
-    document.getElementById('millingEditId').value = '';
-    document.getElementById('millingForm').reset();
-    document.getElementById('millDate').value = new Date().toISOString().slice(0, 10);
-    document.getElementById('millLossKg').value = '0';
-    document.getElementById('millBags5').value = '0';
-    document.getElementById('millBags10').value = '0';
-    document.getElementById('millBags25').value = '0';
-    document.getElementById('millBags50').value = '0';
-    document.getElementById('millPkgExtra').value = '0';
-    document.getElementById('millingFormTitle').textContent = 'Record Milling Run & Packaging Used';
-    updateMillingPreview();
-  }
-
-  function handlePackagingRestock(e) {
-    e.preventDefault();
-    const size = document.getElementById('pkgRestockSize').value;
-    const unitCostInput = document.getElementById('pkgRestockUnitCost');
-    const unitCost = isDirector() ? Number(unitCostInput.value) : (BAG_UNIT_COSTS[size] || 600);
-    const item = {
-      id: 'pk_' + Date.now(),
-      date: document.getElementById('pkgRestockDate').value,
-      operator: document.getElementById('pkgRestockOperator').value.trim(),
-      size,
-      qty: Number(document.getElementById('pkgRestockQty').value),
-      unitCost,
-      note: document.getElementById('pkgRestockNote').value.trim(),
-      createdAt: Date.now()
-    };
-    state.packagingRestocks.unshift(item);
-    addAudit(`Restocked ${item.qty} pcs of ${item.size} bags by ${item.operator}`);
-    e.target.reset();
-    document.getElementById('pkgRestockDate').value = new Date().toISOString().slice(0, 10);
-    syncDefaultBagCost();
-    saveState(true);
-  }
-
-  function handleSaleSubmit(e) {
-    e.preventDefault();
-    const editId = document.getElementById('saleEditId').value;
-    const payload = {
-      id: editId || ('s_' + Date.now()),
-      date: document.getElementById('saleDate').value,
-      operator: document.getElementById('saleOperator').value.trim(),
-      customer: document.getElementById('saleCustomer').value.trim(),
-      product: document.getElementById('saleProduct').value,
-      loadedKg: Number(document.getElementById('saleLoadedKg').value),
-      returnedKg: Number(document.getElementById('saleReturnedKg').value),
-      price: Number(document.getElementById('salePrice').value),
-      payMode: document.getElementById('salePayMode').value,
-      createdAt: editId ? (state.sales.find(x => x.id === editId)?.createdAt || Date.now()) : Date.now()
-    };
-
-    if (editId) {
-      const idx = state.sales.findIndex(x => x.id === editId);
-      if (idx !== -1) {
-        if (!isEditable(state.sales[idx].createdAt)) {
-          alert('This entry is past the 12-hour edit window.');
-          return;
+      ],
+      sales: [
+        {
+          id: 'sl-1',
+          date: '2026-12-08',
+          product: 'Maize Flour (10Kg Bags)',
+          loadedKg: 1500,
+          returnedKg: 45,
+          bagsCount: 145,
+          pricePerKg: 2600,
+          cashCollected: 3783000,
+          customer: 'Masaka Route'
+        },
+        {
+          id: 'sl-2',
+          date: '2026-12-09',
+          product: 'Maize Flour (25Kg Bags)',
+          loadedKg: 420,
+          returnedKg: 25,
+          bagsCount: 16,
+          pricePerKg: 2600,
+          cashCollected: 1027000,
+          customer: 'Kyengera Route'
         }
-        state.sales[idx] = payload;
-        addAudit(`Edited sale entry ${payload.date} (${payload.product}) by ${payload.operator}`);
-      }
-    } else {
-      state.sales.unshift(payload);
-      addAudit(`Recorded sale ${payload.product} (${payload.loadedKg - payload.returnedKg} kg net) by ${payload.operator}`);
-    }
-    resetDailySaleForm();
-    saveState(true);
-  }
-
-  function editSaleEntry(id) {
-    const s = state.sales.find(x => x.id === id);
-    if (!s || !isEditable(s.createdAt)) return;
-    document.getElementById('saleEditId').value = s.id;
-    document.getElementById('saleDate').value = s.date;
-    document.getElementById('saleOperator').value = s.operator || '';
-    document.getElementById('saleCustomer').value = s.customer || '';
-    document.getElementById('saleProduct').value = s.product;
-    document.getElementById('saleLoadedKg').value = s.loadedKg;
-    document.getElementById('saleReturnedKg').value = s.returnedKg;
-    document.getElementById('salePrice').value = s.price;
-    document.getElementById('salePayMode').value = s.payMode;
-    document.getElementById('saleFormTitle').textContent = 'Edit Sales Entry (Within 12h Window)';
-    switchTab('sales');
-  }
-
-  function resetDailySaleForm() {
-    document.getElementById('saleEditId').value = '';
-    document.getElementById('saleForm').reset();
-    document.getElementById('saleDate').value = new Date().toISOString().slice(0, 10);
-    document.getElementById('saleReturnedKg').value = '0';
-    document.getElementById('salePrice').value = '2200';
-    document.getElementById('saleFormTitle').textContent = 'Record Daily Dispatch, Returns & Sales';
-  }
-
-  function handleCreditSubmit(e) {
-    e.preventDefault();
-    const item = {
-      id: 'c_' + Date.now(),
-      date: document.getElementById('credDate').value,
-      operator: document.getElementById('credOperator').value.trim(),
-      customer: document.getElementById('credCustomer').value.trim(),
-      amount: Number(document.getElementById('credAmount').value),
-      dueDate: document.getElementById('credDue').value,
-      createdAt: Date.now()
+      ],
+      credits: [
+        {
+          id: 'cr-1',
+          date: '2026-12-06',
+          customer: 'Nyendo Wholesale',
+          amount: 1760000,
+          dueDate: '2026-12-16'
+        },
+        {
+          id: 'cr-2',
+          date: '2026-12-09',
+          customer: 'Buwama Depot',
+          amount: 1100000,
+          dueDate: '2026-12-19'
+        }
+      ],
+      repayments: [
+        {
+          id: 'rp-1',
+          creditId: 'cr-1',
+          date: '2026-12-08',
+          amount: 760000,
+          mode: 'Cash'
+        }
+      ],
+      expenditures: [
+        {
+          id: 'ex-1',
+          date: '2026-12-08',
+          category: 'Fuel',
+          amount: 150500,
+          note: 'Van route fuel'
+        },
+        {
+          id: 'ex-2',
+          date: '2026-12-09',
+          category: 'Casual Labour',
+          amount: 120000,
+          note: 'Offloading & bagging'
+        }
+      ],
+      packagingRestocks: [
+        {
+          id: 'pk-1',
+          date: '2026-11-26',
+          size: '5kg',
+          qty: 2000,
+          unitCost: 600,
+          note: 'Initial batch'
+        }
+      ],
+      supplierTxns: [
+        {
+          id: 'st-1',
+          txnId: 'MM-001',
+          date: '2026-11-26',
+          type: 'Credit Delivery',
+          mode: 'Credit (Unpaid)',
+          note: 'Maize delivery 5,886 kg @ 1,370',
+          suppliedAmount: 8063820,
+          paidAmount: 0
+        },
+        {
+          id: 'st-2',
+          txnId: 'PAY-001',
+          date: '2026-11-26',
+          type: 'Payment',
+          mode: 'Bank Transfer',
+          note: 'Settlement to ALLAN',
+          suppliedAmount: 0,
+          paidAmount: 2000000
+        },
+        {
+          id: 'st-3',
+          txnId: 'MM-002',
+          date: '2026-11-30',
+          type: 'Credit Delivery',
+          mode: 'Credit (Unpaid)',
+          note: 'Maize delivery 3,255 kg @ 1,300',
+          suppliedAmount: 4231500,
+          paidAmount: 0
+        }
+      ],
+      auditLogs: [
+        { time: '2026-12-15 08:00', role: 'Abia', action: 'Initialized A & A Distributors interactive tracker.' }
+      ]
     };
-    state.credits.unshift(item);
-    addAudit(`Issued credit UGX ${fmt(item.amount)} to ${item.customer} by ${item.operator}`);
-    document.getElementById('creditForm').reset();
-    document.getElementById('credDate').value = new Date().toISOString().slice(0, 10);
-    saveState(true);
-  }
 
-  function handleRepaymentSubmit(e) {
-    e.preventDefault();
-    const creditId = document.getElementById('repayCreditSelect').value;
-    if (!creditId) return;
-    const item = {
-      id: 'r_' + Date.now(),
-      creditId,
-      date: document.getElementById('repayDate').value,
-      operator: document.getElementById('repayOperator').value.trim(),
-      amount: Number(document.getElementById('repayAmount').value),
-      createdAt: Date.now()
-    };
-    state.repayments.unshift(item);
-    addAudit(`Recorded credit repayment UGX ${fmt(item.amount)} by ${item.operator}`);
-    document.getElementById('repayForm').reset();
-    document.getElementById('repayDate').value = new Date().toISOString().slice(0, 10);
-    saveState(true);
-  }
+    let state = loadState();
+    let pendingAction = null;
 
-  function handleSupplierPayment(e) {
-    e.preventDefault();
-    if (!isDirector()) return;
-    const item = {
-      id: 'sup_' + Date.now(),
-      date: document.getElementById('supDate').value,
-      operator: document.getElementById('supOperator').value.trim(),
-      type: document.getElementById('supType').value,
-      amount: Number(document.getElementById('supAmount').value),
-      note: document.getElementById('supNote').value.trim(),
-      createdAt: Date.now()
-    };
-    state.supplierEntries.unshift(item);
-    addAudit(`ALLAN ${item.type}: UGX ${fmt(item.amount)} by ${item.operator}`);
-    e.target.reset();
-    document.getElementById('supDate').value = new Date().toISOString().slice(0, 10);
-    saveState(true);
-  }
-
-  function handleOpexSubmit(e) {
-    e.preventDefault();
-    const item = {
-      id: 'op_' + Date.now(),
-      date: document.getElementById('opexDate').value,
-      operator: document.getElementById('opexOperator').value.trim(),
-      category: document.getElementById('opexCat').value,
-      amount: Number(document.getElementById('opexAmount').value),
-      createdAt: Date.now()
-    };
-    state.opex.unshift(item);
-    addAudit(`Recorded daily OPEX (${item.category}) UGX ${fmt(item.amount)} by ${item.operator}`);
-    e.target.reset();
-    document.getElementById('opexDate').value = new Date().toISOString().slice(0, 10);
-    saveState(true);
-  }
-
-  function openAuthModal(title, msg, btnText, btnClass, callback) {
-    document.getElementById('authModalTitle').textContent = title;
-    document.getElementById('authModalMsg').textContent = msg;
-    const btn = document.getElementById('authConfirmBtn');
-    btn.textContent = btnText;
-    btn.className = 'btn ' + btnClass;
-    document.getElementById('authPwdInput').value = '';
-    pendingAuthCallback = callback;
-    document.getElementById('authModal').classList.add('open');
-    setTimeout(() => document.getElementById('authPwdInput').focus(), 40);
-  }
-
-  function closeAuthModal() {
-    pendingAuthCallback = null;
-    document.getElementById('authModal').classList.remove('open');
-  }
-
-  function confirmAuthAction(e) {
-    e.preventDefault();
-    const entered = document.getElementById('authPwdInput').value;
-    if (entered !== state.deletePassword) {
-      alert('Incorrect password.');
-      return;
-    }
-    const cb = pendingAuthCallback;
-    closeAuthModal();
-    if (typeof cb === 'function') cb();
-  }
-
-  function requestDelete(collectionKey, id, label) {
-    openAuthModal(
-      'Authorization Required',
-      `Enter the authorization password to remove: ${label}`,
-      'Confirm Delete',
-      'btn-danger',
-      () => {
-        state[collectionKey] = state[collectionKey].filter(item => item.id !== id);
-        addAudit(`Deleted ${label} under ${isDirector() ? sessionDirectorRole : 'Operator'}`);
-        saveState(true);
-      }
-    );
-  }
-
-  function requestResetBaseline() {
-    if (!isDirector()) return;
-    openAuthModal(
-      'Reset Baseline Data',
-      'Enter the password to reset all records to baseline data.',
-      'Confirm Reset',
-      'btn-danger',
-      () => {
-        const savedPwd = state.deletePassword;
-        state = JSON.parse(JSON.stringify(BASELINE_STATE));
-        state.deletePassword = savedPwd;
-        addAudit(`Reset tracker data to baseline by ${sessionDirectorRole}.`);
-        saveState(false);
-      }
-    );
-  }
-
-  function sendOtpCode() {
-    if (!isDirector()) return;
-    activeOtp = String(Math.floor(100000 + Math.random() * 900000));
-    otpExpiresAt = Date.now() + 5 * 60 * 1000;
-    const box = document.getElementById('otpPreviewBox');
-    box.style.display = 'block';
-    box.innerHTML = `<strong>OTP Dispatched for 0701721208:</strong> <code>${activeOtp}</code> (Valid for 5 minutes)`;
-    document.getElementById('otpTimerLabel').textContent = 'OTP Active (Expires in 5m)';
-    addAudit('Generated 6-digit OTP for password change (target: 0701721208)');
-    saveState(false);
-  }
-
-  function verifyAndChangePassword(e) {
-    e.preventDefault();
-    if (!isDirector()) return;
-    const code = document.getElementById('otpInput').value.trim();
-    const newPwd = document.getElementById('newDeletePwd').value;
-    if (!activeOtp || Date.now() > otpExpiresAt) {
-      alert('OTP has expired. Request a new 6-digit OTP first.');
-      return;
-    }
-    if (code !== activeOtp) {
-      alert('Invalid OTP code.');
-      return;
-    }
-    if (newPwd.length < 4) {
-      alert('New password must be at least 4 characters.');
-      return;
-    }
-    state.deletePassword = newPwd;
-    activeOtp = null;
-    document.getElementById('otpPreviewBox').style.display = 'none';
-    document.getElementById('otpTimerLabel').textContent = 'Password Updated';
-    e.target.reset();
-    addAudit(`Password updated via OTP verification by ${sessionDirectorRole}.`);
-    saveState(true);
-    alert('Password updated successfully.');
-  }
-
-  function exportFullJsonBackup() {
-    state.lastBackupAt = new Date().toLocaleTimeString();
-    state.changesSinceBackup = 0;
-    addAudit('Exported JSON backup.');
-    saveState(false);
-
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `aa-distributors-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function mergeById(existingArr, incomingArr) {
-    const map = new Map();
-    (existingArr || []).forEach(item => map.set(item.id, item));
-    (incomingArr || []).forEach(item => {
-      if (!map.has(item.id)) map.set(item.id, item);
-    });
-    return Array.from(map.values());
-  }
-
-  function importJsonBackup(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
+    function loadState() {
       try {
-        const incoming = JSON.parse(String(reader.result));
-        state.millingRuns = mergeById(state.millingRuns, incoming.millingRuns);
-        state.packagingRestocks = mergeById(state.packagingRestocks, incoming.packagingRestocks);
-        state.sales = mergeById(state.sales, incoming.sales);
-        state.credits = mergeById(state.credits, incoming.credits);
-        state.repayments = mergeById(state.repayments, incoming.repayments);
-        state.supplierEntries = mergeById(state.supplierEntries, incoming.supplierEntries);
-        state.opex = mergeById(state.opex, incoming.opex);
-        state.auditLogs = mergeById(state.auditLogs, incoming.auditLogs);
-        if (incoming.deletePassword) state.deletePassword = incoming.deletePassword;
-        state.lastBackupAt = new Date().toLocaleTimeString();
-        state.changesSinceBackup = 0;
-        addAudit(`Imported & merged JSON backup from ${file.name}`);
-        saveState(false);
-        alert('Backup merged successfully.');
-      } catch (err) {
-        alert('Could not import file: invalid JSON format.');
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(BASELINE_STATE);
+        const parsed = JSON.parse(raw);
+        return Object.assign(structuredClone(BASELINE_STATE), parsed);
+      } catch (e) {
+        return structuredClone(BASELINE_STATE);
       }
-    };
-    reader.readAsText(file);
-    event.target.value = '';
-  }
+    }
 
-  function exportCreditCsv() {
-    if (!isDirector()) return;
-    const rows = [['Date', 'Customer', 'Operator', 'Issued (UGX)', 'Paid (UGX)', 'Balance (UGX)', 'Due Date']];
-    state.credits.forEach(c => {
-      const paid = state.repayments.filter(r => r.creditId === c.id).reduce((sum, r) => sum + Number(r.amount || 0), 0);
-      const bal = Math.max(0, Number(c.amount || 0) - paid);
-      rows.push([c.date, c.customer || '', c.operator || '', c.amount, paid, bal, c.dueDate]);
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const badge = document.getElementById('storageBadge');
+      if (badge) {
+        badge.textContent = 'Saved Locally';
+        badge.className = 'pill ok';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function fmt(num) {
+      const n = Number(num || 0);
+      return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    }
+
+    function fmtUgx(num) {
+      return 'UGX ' + Math.round(Number(num || 0)).toLocaleString('en-US');
+    }
+
+    function addAudit(action) {
+      const now = new Date().toISOString().replace('T', ' ').slice(0, 16);
+      state.auditLogs.unshift({ time: now, role: state.activeRole, action });
+      if (state.auditLogs.length > 100) state.auditLogs.pop();
+    }
+
+    function isAbia() {
+      return state.activeRole === 'Abia';
+    }
+
+    function isAbel() {
+      return state.activeRole === 'Abel';
+    }
+
+    function isDirector() {
+      return isAbia() || isAbel();
+    }
+
+    function canAccessTab(tabName) {
+      if (tabName === 'settings') return isAbia();
+      if (tabName === 'dashboard') return isDirector();
+      return true;
+    }
+
+    function switchTab(tabName) {
+      if (!canAccessTab(tabName)) {
+        if (tabName === 'settings') {
+          showToast('Only Abia can access Control & Settings.');
+        } else {
+          openRoleModal('Abel');
+        }
+        return;
+      }
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'tab-' + tabName);
+      });
+      saveState();
+      renderAll();
+    }
+
+    function switchRole(roleName) {
+      state.activeRole = roleName;
+      if (!canAccessTab(state.activeTab)) {
+        state.activeTab = 'mom';
+      }
+      addAudit(`Switched active role to ${roleName}`);
+      saveState();
+      renderAll();
+      showToast(`Active role: ${roleName}`);
+    }
+
+    function openRoleModal(targetRole) {
+      pendingAction = () => {
+        switchRole(targetRole);
+        if (targetRole === 'Abia' || targetRole === 'Abel') {
+          switchTab('dashboard');
+        }
+      };
+      document.getElementById('authModalTitle').textContent = `${targetRole} (Director) Password`;
+      document.getElementById('authModalDesc').textContent = `Enter password to switch to ${targetRole}.`;
+      document.getElementById('authPasswordInput').value = '';
+      document.getElementById('authModal').classList.add('open');
+      setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
+    }
+
+    function requirePassword(title, desc, callback) {
+      pendingAction = callback;
+      document.getElementById('authModalTitle').textContent = title;
+      document.getElementById('authModalDesc').textContent = desc;
+      document.getElementById('authPasswordInput').value = '';
+      document.getElementById('authModal').classList.add('open');
+      setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
+    }
+
+    function closeAuthModal() {
+      pendingAction = null;
+      document.getElementById('authModal').classList.remove('open');
+    }
+
+    function submitAuthModal(e) {
+      e.preventDefault();
+      const entered = document.getElementById('authPasswordInput').value;
+      if (entered !== state.directorPassword) {
+        alert('Incorrect password.');
+        return;
+      }
+      const cb = pendingAction;
+      closeAuthModal();
+      if (typeof cb === 'function') cb();
+    }
+
+    function openPasswordModal() {
+      if (!isAbia()) {
+        requirePassword('Abia Password Verification', 'Only Abia can set or change passwords.', () => {
+          switchRole('Abia');
+          switchTab('settings');
+        });
+        return;
+      }
+      switchTab('settings');
+    }
+
+    function handlePasswordChange(e) {
+      e.preventDefault();
+      if (!isAbia()) {
+        alert('Only Abia can change passwords.');
+        return;
+      }
+      const cur = document.getElementById('pwdCurrentAbia').value;
+      const nxt = document.getElementById('pwdNewAbia').value.trim();
+      if (cur !== state.directorPassword) {
+        alert('Current password is incorrect.');
+        return;
+      }
+      state.directorPassword = nxt;
+      document.getElementById('pwdCurrentAbia').value = '';
+      document.getElementById('pwdNewAbia').value = '';
+      addAudit('Updated system password.');
+      saveState();
+      showToast('Password updated.');
+    }
+
+    function requestWorkbookReset() {
+      requirePassword(
+        'Reset Workbook Data (Abia Only)',
+        'Enter Abia password to reset all entries back to baseline.',
+        () => {
+          const fresh = structuredClone(BASELINE_STATE);
+          fresh.directorPassword = state.directorPassword;
+          fresh.activeRole = 'Abia';
+          fresh.activeTab = state.activeTab;
+          state = fresh;
+          addAudit('Reset workbook data to baseline.');
+          saveState();
+          renderAll();
+          showToast('Workbook reset to baseline.');
+        }
+      );
+    }
+
+    function calcBatch(b) {
+      const rawKg = Number(b.rawKg || 0);
+      const lossKg = Number(b.lossKg || 0);
+      const cleanKg = Math.max(0, rawKg - lossKg);
+      const cleanLossPct = rawKg > 0 ? lossKg / rawKg : 0;
+      const flourKg = Number(b.flourKg || 0);
+      const branKg = Number(b.branKg || 0);
+      const yieldPct = cleanKg > 0 ? flourKg / cleanKg : 0;
+      const maizeCost = rawKg * Number(b.priceKg || 0);
+      const powerCost = cleanKg * Number(state.elecRate || 60);
+      const labourCost = cleanKg * Number(state.labourRate || 40);
+      const branCredit = branKg * 1200;
+      const estFlourCostPerKg = flourKg > 0 ? Math.max(0, (maizeCost + powerCost + labourCost - branCredit) / flourKg) : 0;
+      return { cleanKg, cleanLossPct, yieldPct, maizeCost, powerCost, labourCost, estFlourCostPerKg };
+    }
+
+    function updateMillingPreview() {
+      const rawKg = Number(document.getElementById('millRawKg').value || 0);
+      const lossKg = Number(document.getElementById('millLossKg').value || 0);
+      const priceKg = Number(document.getElementById('millPriceKg').value || 0);
+      const flourKg = Number(document.getElementById('millFlourKg').value || 0);
+      const branKg = Number(document.getElementById('millBranKg').value || 0);
+      const c = calcBatch({ rawKg, lossKg, priceKg, flourKg, branKg });
+      document.getElementById('millingPreview').innerHTML = `
+        <span>Clean Maize: <strong>${fmt(c.cleanKg)} Kg</strong></span>
+        <span>Cleaning Loss: <strong>${(c.cleanLossPct * 100).toFixed(1)}%</strong></span>
+        <span>Flour Yield: <strong>${(c.yieldPct * 100).toFixed(1)}%</strong></span>
+        <span>Power (@ ${fmt(state.elecRate)}/kg): <strong>${fmtUgx(c.powerCost)}</strong></span>
+        <span>Labour (@ ${fmt(state.labourRate)}/kg): <strong>${fmtUgx(c.labourCost)}</strong></span>
+        <span>Est. Flour Cost/Kg: <strong>${fmtUgx(c.estFlourCostPerKg)}</strong></span>
+      `;
+    }
+
+    function handleMillingSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('millEditId').value;
+      const entry = {
+        id: editId || ('mb-' + Date.now()),
+        batchId: document.getElementById('millBatchId').value.trim(),
+        date: document.getElementById('millDate').value,
+        supplier: 'ALLAN',
+        rawKg: Number(document.getElementById('millRawKg').value || 0),
+        lossKg: Number(document.getElementById('millLossKg').value || 0),
+        priceKg: Number(document.getElementById('millPriceKg').value || 0),
+        flourKg: Number(document.getElementById('millFlourKg').value || 0),
+        branKg: Number(document.getElementById('millBranKg').value || 0)
+      };
+
+      const saveFn = () => {
+        if (editId) {
+          const idx = state.millingBatches.findIndex(x => x.id === editId);
+          if (idx >= 0) state.millingBatches[idx] = entry;
+          addAudit(`Edited milling batch ${entry.batchId}`);
+        } else {
+          state.millingBatches.unshift(entry);
+          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw)`);
+        }
+        saveState();
+        resetMillingForm();
+        renderAll();
+        showToast('Milling batch saved.');
+      };
+
+      if (editId) {
+        requirePassword('Verify Edit', 'Enter password to edit milling batch.', saveFn);
+      } else {
+        saveFn();
+      }
+    }
+
+    function editMillingBatch(id) {
+      const item = state.millingBatches.find(x => x.id === id);
+      if (!item) return;
+      requirePassword('Verify Edit', 'Enter password to edit this milling batch.', () => {
+        document.getElementById('millEditId').value = item.id;
+        document.getElementById('millBatchId').value = item.batchId;
+        document.getElementById('millDate').value = item.date;
+        document.getElementById('millRawKg').value = item.rawKg;
+        document.getElementById('millLossKg').value = item.lossKg;
+        document.getElementById('millPriceKg').value = item.priceKg;
+        document.getElementById('millFlourKg').value = item.flourKg;
+        document.getElementById('millBranKg').value = item.branKg;
+        document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
+        updateMillingPreview();
+        document.getElementById('millingForm').scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    function deleteMillingBatch(id) {
+      requirePassword('Verify Delete', 'Enter password to delete this milling batch.', () => {
+        state.millingBatches = state.millingBatches.filter(x => x.id !== id);
+        addAudit('Deleted a milling batch.');
+        saveState();
+        renderAll();
+        showToast('Batch deleted.');
+      });
+    }
+
+    function resetMillingForm() {
+      document.getElementById('millEditId').value = '';
+      document.getElementById('millBatchId').value = '';
+      document.getElementById('millDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('millRawKg').value = '1000';
+      document.getElementById('millLossKg').value = '50';
+      document.getElementById('millPriceKg').value = '1350';
+      document.getElementById('millFlourKg').value = '560';
+      document.getElementById('millBranKg').value = '360';
+      document.getElementById('millSubmitBtn').textContent = 'Save Milling Batch';
+      updateMillingPreview();
+    }
+
+    function calcSale(s) {
+      const loadedKg = Number(s.loadedKg || 0);
+      const returnedKg = Math.min(loadedKg, Number(s.returnedKg || 0));
+      const soldKg = Math.max(0, loadedKg - returnedKg);
+      const returnPct = loadedKg > 0 ? returnedKg / loadedKg : 0;
+      const grossSale = soldKg * Number(s.pricePerKg || 0);
+      const cashCollected = Number(s.cashCollected || 0);
+      const creditAmount = Math.max(0, grossSale - cashCollected);
+      return { loadedKg, returnedKg, soldKg, returnPct, grossSale, cashCollected, creditAmount };
+    }
+
+    function updateSalePreview() {
+      const loadedKg = Number(document.getElementById('saleLoadedKg').value || 0);
+      const returnedKg = Number(document.getElementById('saleReturnedKg').value || 0);
+      const pricePerKg = Number(document.getElementById('salePricePerKg').value || 0);
+      const cashCollected = Number(document.getElementById('saleCashCollected').value || 0);
+      const c = calcSale({ loadedKg, returnedKg, pricePerKg, cashCollected });
+      document.getElementById('salePreview').innerHTML = `
+        <span>Loaded: <strong>${fmt(c.loadedKg)} Kg</strong></span>
+        <span>Returned: <strong>${fmt(c.returnedKg)} Kg</strong> (${(c.returnPct * 100).toFixed(1)}%)</span>
+        <span>Sold (Net): <strong>${fmt(c.soldKg)} Kg</strong></span>
+        <span>Gross Sale: <strong>${fmtUgx(c.grossSale)}</strong></span>
+        <span>Cash/MoMo: <strong>${fmtUgx(c.cashCollected)}</strong></span>
+        <span>Credit: <strong>${fmtUgx(c.creditAmount)}</strong></span>
+      `;
+    }
+
+    function handleSaleSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('saleEditId').value;
+      const entry = {
+        id: editId || ('sl-' + Date.now()),
+        date: document.getElementById('saleDate').value,
+        product: document.getElementById('saleProduct').value,
+        loadedKg: Number(document.getElementById('saleLoadedKg').value || 0),
+        returnedKg: Number(document.getElementById('saleReturnedKg').value || 0),
+        bagsCount: Number(document.getElementById('saleBagsCount').value || 0),
+        pricePerKg: Number(document.getElementById('salePricePerKg').value || 0),
+        cashCollected: Number(document.getElementById('saleCashCollected').value || 0),
+        customer: document.getElementById('saleCustomer').value.trim()
+      };
+
+      const saveFn = () => {
+        if (editId) {
+          const idx = state.sales.findIndex(x => x.id === editId);
+          if (idx >= 0) state.sales[idx] = entry;
+          addAudit(`Updated sales entry (${entry.product})`);
+        } else {
+          state.sales.unshift(entry);
+          const cs = calcSale(entry);
+          addAudit(`Recorded sale ${entry.product}: Loaded ${fmt(cs.loadedKg)}kg, Returned ${fmt(cs.returnedKg)}kg, Sold ${fmt(cs.soldKg)}kg`);
+        }
+        saveState();
+        resetSaleForm();
+        renderAll();
+        showToast('Sales entry saved.');
+      };
+
+      if (editId) {
+        requirePassword('Verify Edit', 'Enter password to edit this sales record.', saveFn);
+      } else {
+        saveFn();
+      }
+    }
+
+    function editSaleEntry(id) {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      requirePassword('Verify Edit', 'Enter password to edit this sales record.', () => {
+        document.getElementById('saleEditId').value = s.id;
+        document.getElementById('saleDate').value = s.date;
+        document.getElementById('saleProduct').value = s.product;
+        document.getElementById('saleLoadedKg').value = s.loadedKg;
+        document.getElementById('saleReturnedKg').value = s.returnedKg;
+        document.getElementById('saleBagsCount').value = s.bagsCount || 0;
+        document.getElementById('salePricePerKg').value = s.pricePerKg;
+        document.getElementById('saleCashCollected').value = s.cashCollected;
+        document.getElementById('saleCustomer').value = s.customer || '';
+        document.getElementById('saleSubmitBtn').textContent = 'Update Sales Entry';
+        updateSalePreview();
+        document.getElementById('saleForm').scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    function deleteSaleEntry(id) {
+      requirePassword('Verify Delete', 'Enter password to delete this sales record.', () => {
+        state.sales = state.sales.filter(x => x.id !== id);
+        addAudit('Deleted a sales record.');
+        saveState();
+        renderAll();
+        showToast('Sales record deleted.');
+      });
+    }
+
+    function resetSaleForm() {
+      document.getElementById('saleEditId').value = '';
+      document.getElementById('saleDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('saleLoadedKg').value = '500';
+      document.getElementById('saleReturnedKg').value = '25';
+      document.getElementById('saleBagsCount').value = '50';
+      document.getElementById('salePricePerKg').value = '2600';
+      document.getElementById('saleCashCollected').value = '1000000';
+      document.getElementById('saleCustomer').value = '';
+      document.getElementById('saleSubmitBtn').textContent = 'Save Sales Entry';
+      updateSalePreview();
+    }
+
+    function handleCreditSubmit(e) {
+      e.preventDefault();
+      const entry = {
+        id: 'cr-' + Date.now(),
+        date: document.getElementById('credDate').value,
+        customer: document.getElementById('credCustomer').value.trim(),
+        amount: Number(document.getElementById('credAmount').value || 0),
+        dueDate: document.getElementById('credDueDate').value
+      };
+      state.credits.unshift(entry);
+      addAudit(`Added credit for ${entry.customer}: ${fmtUgx(entry.amount)}`);
+      saveState();
+      e.target.reset();
+      document.getElementById('credDate').value = new Date().toISOString().slice(0, 10);
+      renderAll();
+      showToast('Credit entry recorded.');
+    }
+
+    function handleRepaymentSubmit(e) {
+      e.preventDefault();
+      const creditId = document.getElementById('repayCreditSelect').value;
+      const amount = Number(document.getElementById('repayAmount').value || 0);
+      const date = document.getElementById('repayDate').value;
+      const mode = document.getElementById('repayMode').value;
+      const credit = state.credits.find(c => c.id === creditId);
+      if (!credit || amount <= 0) return;
+
+      const paidSoFar = state.repayments.filter(r => r.creditId === creditId).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const remaining = Math.max(0, Number(credit.amount || 0) - paidSoFar);
+      const applied = Math.min(remaining, amount);
+
+      state.repayments.unshift({
+        id: 'rp-' + Date.now(),
+        creditId,
+        date,
+        amount: applied,
+        mode
+      });
+      addAudit(`Recorded ${mode} repayment of ${fmtUgx(applied)} for ${credit.customer}`);
+      saveState();
+      document.getElementById('repayAmount').value = '';
+      renderAll();
+      showToast(`Reduced ${credit.customer} credit by ${fmtUgx(applied)}.`);
+    }
+
+    function quickSettleCredit(creditId) {
+      const credit = state.credits.find(c => c.id === creditId);
+      if (!credit) return;
+      const paidSoFar = state.repayments.filter(r => r.creditId === creditId).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const remaining = Math.max(0, Number(credit.amount || 0) - paidSoFar);
+      if (remaining <= 0) {
+        showToast('Credit already settled.');
+        return;
+      }
+      state.repayments.unshift({
+        id: 'rp-' + Date.now(),
+        creditId,
+        date: new Date().toISOString().slice(0, 10),
+        amount: remaining,
+        mode: 'Cash'
+      });
+      addAudit(`Settled remaining ${fmtUgx(remaining)} credit for ${credit.customer}`);
+      saveState();
+      renderAll();
+      showToast(`Settled ${fmtUgx(remaining)} for ${credit.customer}.`);
+    }
+
+    function deleteCreditEntry(id) {
+      requirePassword('Verify Delete', 'Enter password to delete this credit record.', () => {
+        state.credits = state.credits.filter(c => c.id !== id);
+        state.repayments = state.repayments.filter(r => r.creditId !== id);
+        addAudit('Deleted a credit record.');
+        saveState();
+        renderAll();
+        showToast('Credit record deleted.');
+      });
+    }
+
+    function handleOpexSubmit(e) {
+      e.preventDefault();
+      const entry = {
+        id: 'ex-' + Date.now(),
+        date: document.getElementById('opexDate').value,
+        category: document.getElementById('opexCategory').value,
+        amount: Number(document.getElementById('opexAmount').value || 0),
+        note: document.getElementById('opexNote').value.trim()
+      };
+      state.opex.unshift(entry);
+      addAudit(`Logged expenditure ${entry.category}: ${fmtUgx(entry.amount)}`);
+      saveState();
+      e.target.reset();
+      document.getElementById('opexDate').value = new Date().toISOString().slice(0, 10);
+      renderAll();
+      showToast('Expenditure saved.');
+    }
+
+    function deleteOpexEntry(id) {
+      requirePassword('Verify Delete', 'Enter password to delete this expenditure.', () => {
+        state.opex = state.opex.filter(x => x.id !== id);
+        addAudit('Deleted an expenditure record.');
+        saveState();
+        renderAll();
+        showToast('Expenditure deleted.');
+      });
+    }
+
+    function syncBagCostInput() {
+      const sz = document.getElementById('pkgSize').value;
+      document.getElementById('pkgUnitCost').value = DEFAULT_BAG_COSTS[sz] || 600;
+    }
+
+    function handlePkgRestockSubmit(e) {
+      e.preventDefault();
+      const entry = {
+        id: 'pk-' + Date.now(),
+        date: document.getElementById('pkgDate').value,
+        size: document.getElementById('pkgSize').value,
+        qty: Number(document.getElementById('pkgQty').value || 0),
+        unitCost: Number(document.getElementById('pkgUnitCost').value || 600),
+        note: document.getElementById('pkgNote').value.trim()
+      };
+      state.packagingRestocks.unshift(entry);
+      addAudit(`Restocked ${entry.qty} bags (${entry.size})`);
+      saveState();
+      e.target.reset();
+      document.getElementById('pkgDate').value = new Date().toISOString().slice(0, 10);
+      syncBagCostInput();
+      renderAll();
+      showToast('Packaging restock saved.');
+    }
+
+    function handleSupplierSubmit(e) {
+      e.preventDefault();
+      const type = document.getElementById('supEntryType').value;
+      const amount = Number(document.getElementById('supAmount').value || 0);
+      const mode = document.getElementById('supMode').value;
+      const date = document.getElementById('supDate').value;
+      const note = document.getElementById('supNote').value.trim();
+
+      const entry = {
+        id: 'st-' + Date.now(),
+        txnId: (type === 'Payment' ? 'PAY-' : 'DEL-') + String(state.supplierTxns.length + 1).padStart(3, '0'),
+        date,
+        type,
+        mode: type === 'Credit Delivery' ? 'Credit (Unpaid)' : mode,
+        note: note || (type === 'Payment' ? 'Payment to ALLAN' : 'Credit maize supply from ALLAN'),
+        suppliedAmount: type === 'Credit Delivery' ? amount : 0,
+        paidAmount: type === 'Payment' ? amount : 0
+      };
+
+      state.supplierTxns.push(entry);
+      addAudit(`ALLAN ${type}: ${fmtUgx(amount)}`);
+      saveState();
+      document.getElementById('supAmount').value = '';
+      document.getElementById('supNote').value = '';
+      renderAll();
+      showToast(`ALLAN ${type.toLowerCase()} recorded.`);
+    }
+
+    function deleteSupplierTxn(id) {
+      requirePassword('Verify Delete', 'Enter password to delete this ALLAN ledger entry.', () => {
+        state.supplierTxns = state.supplierTxns.filter(x => x.id !== id);
+        addAudit('Deleted an ALLAN supplier entry.');
+        saveState();
+        renderAll();
+        showToast('ALLAN entry deleted.');
+      });
+    }
+
+    function updateRatesFromSettings() {
+      if (!isAbia()) {
+        alert('Only Abia can update system settings.');
+        renderAll();
+        return;
+      }
+      state.elecRate = Math.max(0, Number(document.getElementById('cfgElecRate').value || 60));
+      state.labourRate = Math.max(0, Number(document.getElementById('cfgLabourRate').value || 40));
+      state.openingCash = Number(document.getElementById('cfgOpeningCash').value || 0);
+      state.allanOpeningBalance = Number(document.getElementById('cfgAllanOpening').value || 0);
+      addAudit('Updated production rates and opening balances.');
+      saveState();
+      renderAll();
+      showToast('Settings updated.');
+    }
+
+    function exportJsonBackup() {
+      if (!isAbia()) {
+        requirePassword('Abia Export Verification', 'Only Abia can download workbook backups.', () => {
+          switchRole('Abia');
+          runJsonExport();
+        });
+        return;
+      }
+      runJsonExport();
+    }
+
+    function runJsonExport() {
+      const payload = structuredClone(state);
+      delete payload.directorPassword;
+      addAudit('Exported JSON workbook backup.');
+      saveState();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aa-distributors-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded.');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const incoming = JSON.parse(String(reader.result));
+          const mergeList = (existing, added) => {
+            const map = new Map((existing || []).map(i => [i.id, i]));
+            (added || []).forEach(i => { if (i && i.id) map.set(i.id, i); });
+            return Array.from(map.values());
+          };
+          state.millingBatches = mergeList(state.millingBatches, incoming.millingBatches);
+          state.sales = mergeList(state.sales, incoming.sales);
+          state.credits = mergeList(state.credits, incoming.credits);
+          state.repayments = mergeList(state.repayments, incoming.repayments);
+          state.expenditures = mergeList(state.expenditures, incoming.expenditures);
+          state.packagingRestocks = mergeList(state.packagingRestocks, incoming.packagingRestocks);
+          state.supplierTxns = mergeList(state.supplierTxns, incoming.supplierTxns);
+          if (typeof incoming.elecRate === 'number') state.elecRate = incoming.elecRate;
+          if (typeof incoming.labourRate === 'number') state.labourRate = incoming.labourRate;
+          if (typeof incoming.openingCash === 'number') state.openingCash = incoming.openingCash;
+          if (typeof incoming.allanOpeningBalance === 'number') state.allanOpeningBalance = incoming.allanOpeningBalance;
+          addAudit(`Imported & merged JSON from ${file.name}`);
+          saveState();
+          renderAll();
+          showToast('JSON data merged.');
+        } catch (err) {
+          alert('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCreditCsv() {
+      const rows = [['Date', 'Customer', 'Credit Issued (UGX)', 'Total Paid (UGX)', 'Remaining Credit (UGX)', 'Due Date']];
+      state.credits.forEach(c => {
+        const paid = state.repayments.filter(r => r.creditId === c.id).reduce((s, r) => s + Number(r.amount || 0), 0);
+        const rem = Math.max(0, Number(c.amount || 0) - paid);
+        rows.push([c.date, c.customer, c.amount, paid, rem, c.dueDate]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aa-credit-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Credit CSV downloaded.');
+    }
+
+    function downloadExcelWorkbook() {
+      if (!isAbia()) {
+        requirePassword('Abia Excel Download', 'Only Abia can download the Excel workbook.', () => {
+          switchRole('Abia');
+          generateExcelFile();
+        });
+        return;
+      }
+      generateExcelFile();
+    }
+
+    function generateExcelFile() {
+      const totals = computeTotals();
+      const fname = `A_and_A_Distributors_Tracker_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+
+        const dashRows = [
+          ['A & A Distributors — Executive Summary'],
+          ['Generated On', new Date().toISOString().slice(0, 19)],
+          ['Active Role', state.activeRole],
+          [],
+          ['Metric', 'Value'],
+          ['Gross Sales Revenue (UGX)', totals.grossSales],
+          ['Cash / MoMo Collected (UGX)', totals.cashCollected],
+          ['Open Customer Credit Balance (UGX)', totals.openCreditBalance],
+          ['Loaded Stock (Kg)', totals.totalLoadedKg],
+          ['Returned Stock (Kg)', totals.totalReturnedKg],
+          ['Net Sold Stock (Kg)', totals.totalSoldKg],
+          ['Processing Power Cost @ ' + state.elecRate + '/kg (UGX)', totals.totalPowerCost],
+          ['Total Operating Expenses (UGX)', totals.totalOpex],
+          ['ALLAN Balance Due (UGX)', totals.allanBalanceDue]
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dashRows), 'Executive Summary');
+
+        const millRows = state.millingBatches.map(b => {
+          const c = calcBatch(b);
+          return {
+            Batch_ID: b.batchId,
+            Date: b.date,
+            Supplier: 'ALLAN',
+            Raw_Kg: b.rawKg,
+            Cleaning_Loss_Kg: b.lossKg,
+            Clean_Kg: c.cleanKg,
+            Buying_Price_Kg: b.priceKg,
+            Maize_Cost_UGX: c.maizeCost,
+            Flour_Kg: b.flourKg,
+            Bran_Kg: b.branKg,
+            Power_Cost_60_UGX: c.powerCost,
+            Labour_Cost_UGX: c.labourCost,
+            Est_Flour_Cost_Per_Kg: Math.round(c.estFlourCostPerKg)
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millRows), 'Maize & Milling');
+
+        const salesRows = state.sales.map(s => {
+          const c = calcSale(s);
+          return {
+            Date: s.date,
+            Item: s.product,
+            Customer_Route: s.customer,
+            Loaded_Kg: c.loadedKg,
+            Returned_Kg: c.returnedKg,
+            Sold_Kg: c.soldKg,
+            Price_Per_Kg: s.pricePerKg,
+            Gross_Sale_UGX: c.grossSale,
+            Cash_MoMo_UGX: c.cashCollected,
+            Credit_UGX: c.creditAmount
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), 'Sales & Returns');
+
+        const creditRows = state.credits.map(cr => {
+          const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((s, r) => s + Number(r.amount || 0), 0);
+          return {
+            Date: cr.date,
+            Customer: cr.customer,
+            Due_Date: cr.dueDate,
+            Credit_Issued_UGX: cr.amount,
+            Paid_UGX: paid,
+            Remaining_Credit_UGX: Math.max(0, Number(cr.amount || 0) - paid)
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(creditRows), 'Credit Ledger');
+
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenditures), 'Expenditures');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.packagingRestocks), 'Packaging');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.supplierTxns), 'ALLAN Supplier');
+
+        XLSX.writeFile(wb, fname);
+        addAudit(`Downloaded Excel workbook ${fname}`);
+        saveState();
+        showToast('Excel workbook (.xlsx) downloaded.');
+      } else {
+        exportCreditCsv();
+      }
+    }
+
+    function computeTotals() {
+      let totalRawKg = 0;
+      let totalCleanKg = 0;
+      let totalFlourKg = 0;
+      let totalBranKg = 0;
+      let totalMaizeCost = 0;
+      let totalPowerCost = 0;
+      let totalLabourCost = 0;
+
+      state.millingBatches.forEach(b => {
+        const c = calcBatch(b);
+        totalRawKg += Number(b.rawKg || 0);
+        totalCleanKg += c.cleanKg;
+        totalFlourKg += Number(b.flourKg || 0);
+        totalBranKg += Number(b.branKg || 0);
+        totalMaizeCost += c.maizeCost;
+        totalPowerCost += c.powerCost;
+        totalLabourCost += c.labourCost;
+      });
+
+      let totalLoadedKg = 0;
+      let totalReturnedKg = 0;
+      let totalSoldKg = 0;
+      let grossSales = 0;
+      let salesCashCollected = 0;
+      let salesCreditIssued = 0;
+
+      state.sales.forEach(s => {
+        const c = calcSale(s);
+        totalLoadedKg += c.loadedKg;
+        totalReturnedKg += c.returnedKg;
+        totalSoldKg += c.soldKg;
+        grossSales += c.grossSale;
+        salesCashCollected += c.cashCollected;
+        salesCreditIssued += c.creditAmount;
+      });
+
+      const totalCreditIssued = state.credits.reduce((s, c) => s + Number(c.amount || 0), 0);
+      const totalRepayments = state.repayments.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const openCreditBalance = Math.max(0, totalCreditIssued - totalRepayments);
+
+      const totalOpex = state.expenditures.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      let allanBalanceDue = Number(state.allanOpeningBalance || 0);
+      state.supplierTxns.forEach(t => {
+        allanBalanceDue += Number(t.suppliedAmount || 0) - Number(t.paidAmount || 0);
+      });
+
+      const cashCollected = salesCashCollected + totalRepayments;
+      const liveCashDrawer = Number(state.openingCash || 0) + cashCollected - totalOpex;
+      const netOperatingMargin = grossSales - (totalMaizeCost + totalPowerCost + totalLabourCost + totalOpex);
+
+      return {
+        totalRawKg,
+        totalCleanKg,
+        totalFlourKg,
+        totalBranKg,
+        totalMaizeCost,
+        totalPowerCost,
+        totalLabourCost,
+        totalLoadedKg,
+        totalReturnedKg,
+        totalSoldKg,
+        grossSales,
+        cashCollected,
+        salesCreditIssued,
+        totalCreditIssued,
+        totalRepayments,
+        openCreditBalance,
+        totalOpex,
+        allanBalanceDue,
+        liveCashDrawer,
+        netOperatingMargin
+      };
+    }
+
+    function renderAll() {
+      const t = computeTotals();
+
+      // Role badge & permissions
+      document.getElementById('roleBadge').textContent = `Active: ${state.activeRole}`;
+      const permEl = document.getElementById('rolePermissionSummary');
+      if (isAbia()) {
+        permEl.innerHTML = '<strong>Abia (Director)</strong> — Full access across all tabs, passwords, Excel/JSON downloads, and workbook reset.';
+      } else if (isAbel()) {
+        permEl.innerHTML = '<strong>Abel (Director)</strong> — Access to Executive Dashboard, MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier Ledger.';
+      } else {
+        permEl.innerHTML = '<strong>Operations Manager</strong> — Active access to MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier entry.';
+      }
+
+      document.getElementById('nav-dashboard').style.display = isDirector() ? '' : 'none';
+      document.getElementById('nav-settings').style.display = isAbia() ? '' : 'none';
+
+      // Dashboard KPIs & tables
+      document.getElementById('dashboardKpis').innerHTML = `
+        <div class="kpi-card green">
+          <div class="label">Gross Sales Revenue</div>
+          <div class="value">${fmtUgx(t.grossSales)}</div>
+          <div class="sub">Sold: ${fmt(t.totalSoldKg)} Kg (Ret: ${fmt(t.totalReturnedKg)} Kg)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Processing Power (@ ${fmt(state.elecRate)}/kg)</div>
+          <div class="value">${fmtUgx(t.totalPowerCost)}</div>
+          <div class="sub">On ${fmt(t.totalCleanKg)} Kg cleaned maize</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="label">Open Customer Credit</div>
+          <div class="value">${fmtUgx(t.openCreditBalance)}</div>
+          <div class="sub">Repaid: ${fmtUgx(t.totalRepayments)}</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="label">ALLAN Balance Due</div>
+          <div class="value">${fmtUgx(t.allanBalanceDue)}</div>
+          <div class="sub">Opening: ${fmtUgx(state.allanOpeningBalance)}</div>
+        </div>
+      `;
+
+      document.getElementById('execSummaryBody').innerHTML = `
+        <tr><td>Gross Sales Revenue</td><td>Net sold weight × unit price</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
+        <tr><td>Cash &amp; MoMo Collected</td><td>Sales cash + credit repayments</td><td class="num">${fmtUgx(t.cashCollected)}</td></tr>
+        <tr><td>Remaining Customer Credit</td><td>Issued minus repayments</td><td class="num">${fmtUgx(t.openCreditBalance)}</td></tr>
+        <tr><td>Processing Power Cost</td><td>${fmt(state.elecRate)} UGX × clean Kg</td><td class="num">${fmtUgx(t.totalPowerCost)}</td></tr>
+        <tr><td>Daily Operational Expenses</td><td>Logged OPEX entries</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
+        <tr><td><strong>ALLAN Supplier Balance</strong></td><td>Opening + credit supply − paid</td><td class="num"><strong>${fmtUgx(t.allanBalanceDue)}</strong></td></tr>
+      `;
+
+      document.getElementById('execOpsBody').innerHTML = `
+        <tr><td>Raw Maize Processed</td><td>${state.millingBatches.length} batch(es)</td><td class="num">${fmt(t.totalRawKg)} Kg</td></tr>
+        <tr><td>Cleaned Maize</td><td>After cleaning loss</td><td class="num">${fmt(t.totalCleanKg)} Kg</td></tr>
+        <tr><td>Loaded Qty</td><td>Dispatched for sales</td><td class="num">${fmt(t.totalLoadedKg)} Kg</td></tr>
+        <tr><td>Returned Qty</td><td>Returned unsold stock</td><td class="num">${fmt(t.totalReturnedKg)} Kg</td></tr>
+        <tr><td>Net Sold Qty</td><td>Loaded minus returned</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
+      `;
+
+      // MoM KPIs & table
+      const salesGrowth = state.mtdReference.lmtdSales > 0
+        ? (((t.grossSales || state.mtdReference.mtdSales) - state.mtdReference.lmtdSales) / state.mtdReference.lmtdSales) * 100
+        : 0;
+      const retPct = t.totalLoadedKg > 0 ? (t.totalReturnedKg / t.totalLoadedKg) * 100 : 0;
+
+      document.getElementById('momKpis').innerHTML = `
+        <div class="kpi-card green">
+          <div class="label">Net Sold Quantity</div>
+          <div class="value">${fmt(t.totalSoldKg)} Kg</div>
+          <div class="sub">Loaded ${fmt(t.totalLoadedKg)} Kg − Returned ${fmt(t.totalReturnedKg)} Kg</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="label">Return Rate</div>
+          <div class="value">${retPct.toFixed(1)}%</div>
+          <div class="sub">${fmt(t.totalReturnedKg)} Kg returned</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Power Consumed (@ ${fmt(state.elecRate)}/kg)</div>
+          <div class="value">${fmtUgx(t.totalPowerCost)}</div>
+          <div class="sub">${fmt(t.totalCleanKg)} Kg cleaned maize</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">LMTD Sales Pace Delta</div>
+          <div class="value">${salesGrowth >= 0 ? '+' : ''}${salesGrowth.toFixed(1)}%</div>
+          <div class="sub">Ref LMTD: ${fmtUgx(state.mtdReference.lmtdSales)}</div>
+        </div>
+      `;
+
+      document.getElementById('momTableBody').innerHTML = `
+        <tr>
+          <td>Loaded Stock (Kg)</td>
+          <td class="num">${fmt(t.totalLoadedKg)}</td>
+          <td class="num">${fmt(state.mtdReference.lmtdFlourKg)}</td>
+          <td class="num">${fmt(t.totalLoadedKg - state.mtdReference.lmtdFlourKg)}</td>
+          <td class="num">—</td>
+          <td class="num">${fmt(t.totalLoadedKg)} Kg</td>
+        </tr>
+        <tr>
+          <td>Returned Stock (Kg)</td>
+          <td class="num">${fmt(t.totalReturnedKg)}</td>
+          <td class="num">0</td>
+          <td class="num">+${fmt(t.totalReturnedKg)}</td>
+          <td class="num">${retPct.toFixed(1)}%</td>
+          <td class="num">${fmt(t.totalReturnedKg)} Kg</td>
+        </tr>
+        <tr>
+          <td>Net Sold Stock (Kg)</td>
+          <td class="num">${fmt(t.totalSoldKg)}</td>
+          <td class="num">${fmt(state.mtdReference.lmtdFlourKg)}</td>
+          <td class="num">${fmt(t.totalSoldKg - state.mtdReference.lmtdFlourKg)}</td>
+          <td class="num">—</td>
+          <td class="num">${fmt(t.totalSoldKg)} Kg</td>
+        </tr>
+        <tr>
+          <td>Processing Power Cost (UGX)</td>
+          <td class="num">${fmtUgx(t.totalPowerCost)}</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">${fmt(state.elecRate)}/kg</td>
+          <td class="num">${fmtUgx(t.totalPowerCost)}</td>
+        </tr>
+        <tr>
+          <td>Gross Revenue (UGX)</td>
+          <td class="num">${fmtUgx(t.grossSales)}</td>
+          <td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td>
+          <td class="num">${fmtUgx(t.grossSales - state.mtdReference.lmtdSales)}</td>
+          <td class="num">${salesGrowth.toFixed(1)}%</td>
+          <td class="num">${fmtUgx(t.grossSales)}</td>
+        </tr>
+      `;
+
+      // Milling table
+      document.getElementById('millingTableBody').innerHTML = state.millingBatches.map(b => {
+        const c = calcBatch(b);
+        return `
+          <tr>
+            <td><strong>${b.batchId}</strong></td>
+            <td>${b.date}</td>
+            <td>ALLAN</td>
+            <td class="num">${fmt(b.rawKg)}</td>
+            <td class="num">${fmt(c.cleanKg)}</td>
+            <td class="num">${(c.cleanLossPct * 100).toFixed(1)}%</td>
+            <td class="num">${fmt(b.flourKg)}</td>
+            <td class="num">${fmt(b.branKg)}</td>
+            <td class="num">${(c.yieldPct * 100).toFixed(1)}%</td>
+            <td class="num">${fmt(c.maizeCost)}</td>
+            <td class="num">${fmt(c.powerCost)}</td>
+            <td class="num">${fmt(c.labourCost)}</td>
+            <td class="num">${fmt(c.estFlourCostPerKg)}</td>
+            <td>
+              <button type="button" class="btn btn-light btn-sm" onclick="editMillingBatch('${b.id}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteMillingBatch('${b.id}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Sales table
+      let runningCash = Number(state.openingCash || 0);
+      const salesChron = [...state.sales].sort((a, b) => a.date.localeCompare(b.date));
+      const cashMap = new Map();
+      salesChron.forEach(s => {
+        const c = calcSale(s);
+        runningCash += c.cashCollected;
+        cashMap.set(s.id, runningCash);
+      });
+
+      document.getElementById('salesTableBody').innerHTML = state.sales.map(s => {
+        const c = calcSale(s);
+        return `
+          <tr>
+            <td>${s.date}</td>
+            <td><strong>${s.product}</strong>${s.customer ? `<br><small style="color:var(--muted)">${s.customer}</small>` : ''}</td>
+            <td class="num">${fmt(c.loadedKg)}</td>
+            <td class="num">${fmt(c.returnedKg)}</td>
+            <td class="num"><strong>${fmt(c.soldKg)}</strong></td>
+            <td class="num">${(c.returnPct * 100).toFixed(1)}%</td>
+            <td class="num">${fmt(c.grossSale)}</td>
+            <td class="num">${fmt(c.cashCollected)}</td>
+            <td class="num">${fmt(c.creditAmount)}</td>
+            <td class="num">${fmt(cashMap.get(s.id) || 0)}</td>
+            <td>
+              <button type="button" class="btn btn-light btn-sm" onclick="editSaleEntry('${s.id}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteSaleEntry('${s.id}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Credit select & table
+      const repaySel = document.getElementById('repayCreditSelect');
+      const openCredits = state.credits.map(cr => {
+        const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((s, r) => s + Number(r.amount || 0), 0);
+        const rem = Math.max(0, Number(cr.amount || 0) - paid);
+        return { ...cr, paid, rem };
+      });
+
+      repaySel.innerHTML = openCredits.filter(c => c.rem > 0).map(c =>
+        `<option value="${c.id}">${c.customer} — Bal: ${fmtUgx(c.rem)}</option>`
+      ).join('') || '<option value="">No open credit balances</option>';
+
+      document.getElementById('creditTableBody').innerHTML = openCredits.map(c => {
+        const badge = c.rem <= 0
+          ? '<span class="badge badge-green">Paid / Settled</span>'
+          : (c.paid > 0 ? '<span class="badge badge-amber">Partially Paid</span>' : '<span class="badge badge-red">Unpaid Credit</span>');
+        return `
+          <tr>
+            <td>${c.date}</td>
+            <td><strong>${c.customer}</strong></td>
+            <td>${c.dueDate}</td>
+            <td class="num">${fmt(c.amount)}</td>
+            <td class="num">${fmt(c.paid)}</td>
+            <td class="num"><strong>${fmt(c.rem)}</strong></td>
+            <td>${badge}</td>
+            <td>
+              ${c.rem > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="quickSettleCredit('${c.id}')">Mark Paid</button>` : ''}
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteCreditEntry('${c.id}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Expenditures table
+      document.getElementById('opexTableBody').innerHTML = state.expenditures.map(x => `
+        <tr>
+          <td>${x.date}</td>
+          <td><strong>${x.category}</strong></td>
+          <td>${x.note || '—'}</td>
+          <td class="num">${fmt(x.amount)}</td>
+          <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteOpexEntry('${x.id}')">Delete</button></td>
+        </tr>
+      `).join('');
+
+      // Packaging summary
+      const usedBySize = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
+      state.sales.forEach(s => {
+        const p = (s.product || '').toLowerCase();
+        if (p.includes('5kg')) usedBySize['5kg'] += Number(s.bagsCount || 0);
+        else if (p.includes('10kg')) usedBySize['10kg'] += Number(s.bagsCount || 0);
+        else if (p.includes('25kg')) usedBySize['25kg'] += Number(s.bagsCount || 0);
+        else if (p.includes('50kg')) usedBySize['50kg'] += Number(s.bagsCount || 0);
+      });
+
+      document.getElementById('pkgSummaryBody').innerHTML = ['5kg', '10kg', '25kg', '50kg'].map(sz => {
+        const open = Number(state.openingPackaging[sz] || 0);
+        const restocked = state.packagingRestocks.filter(r => r.size === sz).reduce((s, r) => s + Number(r.qty || 0), 0);
+        const used = usedBySize[sz] || 0;
+        const close = open + restocked - used;
+        const status = close <= 50
+          ? '<span class="badge badge-red">Reorder Now</span>'
+          : (close <= 150 ? '<span class="badge badge-amber">Low</span>' : '<span class="badge badge-green">Healthy</span>');
+        return `
+          <tr>
+            <td><strong>${sz}</strong></td>
+            <td class="num">${fmt(DEFAULT_BAG_COSTS[sz])}</td>
+            <td class="num">${fmt(open)}</td>
+            <td class="num">${fmt(restocked)}</td>
+            <td class="num">${fmt(used)}</td>
+            <td class="num"><strong>${fmt(close)}</strong></td>
+            <td>${status}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Supplier (ALLAN) KPIs & ledger
+      let runSup = Number(state.allanOpeningBalance || 0);
+      const totalSupplied = state.supplierTxns.reduce((s, x) => s + Number(x.suppliedAmount || 0), 0);
+      const totalSupPaid = state.supplierTxns.reduce((s, x) => s + Number(x.paidAmount || 0), 0);
+
+      document.getElementById('supplierKpis').innerHTML = `
+        <div class="kpi-card">
+          <div class="label">ALLAN Opening Balance</div>
+          <div class="value">${fmtUgx(state.allanOpeningBalance)}</div>
+          <div class="sub">Brought forward</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="label">Additional Credit Supplied</div>
+          <div class="value">${fmtUgx(totalSupplied)}</div>
+          <div class="sub">Maize deliveries on credit</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="label">Total Paid to ALLAN</div>
+          <div class="value">${fmtUgx(totalSupPaid)}</div>
+          <div class="sub">Reduces balance due</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="label">Current ALLAN Balance Due</div>
+          <div class="value">${fmtUgx(t.allanBalanceDue)}</div>
+          <div class="sub">Outstanding payable</div>
+        </div>
+      `;
+
+      document.getElementById('supplierTableBody').innerHTML = state.supplierTxns.map(tx => {
+        runSup += Number(tx.suppliedAmount || 0) - Number(tx.paidAmount || 0);
+        return `
+          <tr>
+            <td><strong>${tx.txnId || tx.id}</strong></td>
+            <td>${tx.date}</td>
+            <td>${tx.type}</td>
+            <td>${tx.mode}</td>
+            <td>${tx.note || '—'}</td>
+            <td class="num">${fmt(tx.suppliedAmount)}</td>
+            <td class="num">${fmt(tx.paidAmount)}</td>
+            <td class="num"><strong>${fmt(runSup)}</strong></td>
+            <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteSupplierTxn('${tx.id}')">Delete</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      // Settings sync
+      document.getElementById('cfgElecRate').value = state.elecRate;
+      document.getElementById('cfgLabourRate').value = state.labourRate;
+      document.getElementById('cfgOpeningCash').value = state.openingCash;
+      document.getElementById('cfgAllanOpening').value = state.allanOpeningBalance;
+
+      // Audit log
+      document.getElementById('auditTableBody').innerHTML = state.auditLogs.map(a => `
+        <tr>
+          <td>${a.time}</td>
+          <td><strong>${a.role}</strong></td>
+          <td>${a.action}</td>
+        </tr>
+      `).join('');
+
+      updateMillingPreview();
+      updateSalePreview();
+    }
+
+    // Initialize defaults on first load
+    const today = new Date().toISOString().slice(0, 10);
+    ['millDate', 'saleDate', 'credDate', 'repayDate', 'opexDate', 'pkgDate', 'supDate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = today;
     });
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
-');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `aa-credit-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+    const dueEl = document.getElementById('credDueDate');
+    if (dueEl && !dueEl.value) {
+      const d = new Date(Date.now() + 7 * 86400000);
+      dueEl.value = d.toISOString().slice(0, 10);
+    }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  ['millDate', 'pkgRestockDate', 'saleDate', 'credDate', 'repayDate', 'supDate', 'opexDate'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = todayStr;
-  });
-
-  syncDefaultBagCost();
-  renderAll();
-</script>
+    renderAll();
+  </script>
 </body>
 </html>
