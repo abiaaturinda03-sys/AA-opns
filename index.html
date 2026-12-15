@@ -600,13 +600,6 @@
               <label for="millBranKg">Bran Produced (Kg)</label>
               <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
             </div>
-            <div class="form-group">
-              <label for="millPaymentType">ALLAN Supply Terms</label>
-              <select id="millPaymentType" onchange="updateMillingPreview()">
-                <option value="Credit Delivery" selected>On Credit (Adds to ALLAN Balance)</option>
-                <option value="Paid Cash">Paid Cash on Delivery</option>
-              </select>
-            </div>
           </div>
 
           <div class="calc-preview" id="millingPreview"></div>
@@ -1051,7 +1044,6 @@
               <button type="submit" class="btn btn-primary">Save User Password (Abia Only)</button>
             </div>
           </form>
-          <div id="userPasswordStatusList" style="margin-top: 14px; font-size: 0.82rem; color: var(--muted);"></div>
         </div>
       </div>
 
@@ -1094,7 +1086,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r2';
+    const STORAGE_KEY = 'aa_distributors_tracker_v2026';
 
     const DEFAULT_BAG_COSTS = {
       '5kg': 600,
@@ -1105,9 +1097,9 @@
 
     const BASELINE_STATE = {
       passwords: {
-        'Abia': 'Abia@2026',
-        'Abel': 'Abel@2026',
-        'Operations Manager': 'Mgr@2026'
+        'Abia': 'Abia123',
+        'Abel': 'Abel123',
+        'Operations Manager': 'Mgr123'
       },
       activeRole: 'Operations Manager',
       activeTab: 'mom',
@@ -1270,20 +1262,14 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026');
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(BASELINE_STATE);
         const parsed = JSON.parse(raw);
         const merged = Object.assign(structuredClone(BASELINE_STATE), parsed);
-        const p = Object.assign(
+        merged.passwords = Object.assign(
           structuredClone(BASELINE_STATE.passwords),
           parsed.passwords || {}
         );
-        if (!p['Abia'] || p['Abia'] === 'Abia') p['Abia'] = 'Abia@2026';
-        if (!p['Abel'] || p['Abel'] === p['Abia'] || p['Abel'] === 'Abia') p['Abel'] = 'Abel@2026';
-        if (!p['Operations Manager'] || p['Operations Manager'] === p['Abia'] || p['Operations Manager'] === p['Abel'] || p['Operations Manager'] === 'Abia') {
-          p['Operations Manager'] = 'Mgr@2026';
-        }
-        merged.passwords = p;
         return merged;
       } catch (e) {
         return structuredClone(BASELINE_STATE);
@@ -1447,19 +1433,12 @@
         alert('Abia current password is incorrect.');
         return;
       }
-      for (const [role, existingPwd] of Object.entries(state.passwords)) {
-        if (role !== targetUser && existingPwd === nxt) {
-          alert(`Each user must have a unique password. "${nxt}" is already assigned to ${role}.`);
-          return;
-        }
-      }
       state.passwords[targetUser] = nxt;
       document.getElementById('pwdCurrentAbia').value = '';
       document.getElementById('pwdNewUser').value = '';
-      addAudit(`Updated unique password for ${targetUser}.`);
+      addAudit(`Updated password for ${targetUser}.`);
       saveState();
-      renderAll();
-      showToast(`Unique password updated for ${targetUser}.`);
+      showToast(`Password updated for ${targetUser}.`);
     }
 
     function requestWorkbookReset() {
@@ -1514,31 +1493,6 @@
       `;
     }
 
-    function syncMillingBatchToSupplierLedger(entry) {
-      const maizeCost = Number(entry.rawKg || 0) * Number(entry.priceKg || 0);
-      const isPaidCash = entry.paymentType === 'Paid Cash';
-      const linkedId = 'sup-' + entry.id;
-      const existingIdx = state.supplierTxns.findIndex(t => t.id === linkedId || t.batchRefId === entry.id);
-
-      const supTxn = {
-        id: linkedId,
-        batchRefId: entry.id,
-        txnId: entry.batchId || ('DEL-' + String(state.supplierTxns.length + 1).padStart(3, '0')),
-        date: entry.date,
-        type: isPaidCash ? 'Cash Delivery' : 'Credit Delivery',
-        mode: isPaidCash ? 'Cash' : 'Credit (Unpaid)',
-        note: `Maize delivery ${fmt(entry.rawKg)} kg @ ${fmt(entry.priceKg)} UGX/kg`,
-        suppliedAmount: maizeCost,
-        paidAmount: isPaidCash ? maizeCost : 0
-      };
-
-      if (existingIdx >= 0) {
-        state.supplierTxns[existingIdx] = supTxn;
-      } else {
-        state.supplierTxns.push(supTxn);
-      }
-    }
-
     function handleMillingSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('millEditId').value;
@@ -1551,25 +1505,22 @@
         lossKg: Number(document.getElementById('millLossKg').value || 0),
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
-        branKg: Number(document.getElementById('millBranKg').value || 0),
-        paymentType: document.getElementById('millPaymentType').value || 'Credit Delivery'
+        branKg: Number(document.getElementById('millBranKg').value || 0)
       };
 
       const saveFn = () => {
         if (editId) {
           const idx = state.millingBatches.findIndex(x => x.id === editId);
           if (idx >= 0) state.millingBatches[idx] = entry;
-          syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Edited milling batch ${entry.batchId} & synced ALLAN ledger`);
+          addAudit(`Edited milling batch ${entry.batchId}`);
         } else {
           state.millingBatches.unshift(entry);
-          syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw) & updated ALLAN ledger`);
+          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw)`);
         }
         saveState();
         resetMillingForm();
         renderAll();
-        showToast('Milling batch saved & ALLAN Supplier Ledger updated.');
+        showToast('Milling batch saved.');
       };
 
       if (editId) {
@@ -1591,7 +1542,6 @@
         document.getElementById('millPriceKg').value = item.priceKg;
         document.getElementById('millFlourKg').value = item.flourKg;
         document.getElementById('millBranKg').value = item.branKg;
-        document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
         document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
         updateMillingPreview();
         document.getElementById('millingForm').scrollIntoView({ behavior: 'smooth' });
@@ -1601,11 +1551,10 @@
     function deleteMillingBatch(id) {
       requirePassword('Verify Delete', 'Enter password to delete this milling batch.', () => {
         state.millingBatches = state.millingBatches.filter(x => x.id !== id);
-        state.supplierTxns = state.supplierTxns.filter(t => t.id !== ('sup-' + id) && t.batchRefId !== id);
-        addAudit('Deleted a milling batch & removed linked ALLAN entry.');
+        addAudit('Deleted a milling batch.');
         saveState();
         renderAll();
-        showToast('Batch & linked supplier entry deleted.');
+        showToast('Batch deleted.');
       });
     }
 
@@ -1816,7 +1765,7 @@
         amount: Number(document.getElementById('opexAmount').value || 0),
         note: document.getElementById('opexNote').value.trim()
       };
-      state.expenditures.unshift(entry);
+      state.opex.unshift(entry);
       addAudit(`Logged expenditure ${entry.category}: ${fmtUgx(entry.amount)}`);
       saveState();
       e.target.reset();
@@ -1827,7 +1776,7 @@
 
     function deleteOpexEntry(id) {
       requirePassword('Verify Delete', 'Enter password to delete this expenditure.', () => {
-        state.expenditures = state.expenditures.filter(x => x.id !== id);
+        state.opex = state.opex.filter(x => x.id !== id);
         addAudit('Deleted an expenditure record.');
         saveState();
         renderAll();
@@ -2481,12 +2430,6 @@
       document.getElementById('cfgLabourRate').value = state.labourRate;
       document.getElementById('cfgOpeningCash').value = state.openingCash;
       document.getElementById('cfgAllanOpening').value = state.allanOpeningBalance;
-      const pwdListEl = document.getElementById('userPasswordStatusList');
-      if (pwdListEl) {
-        const roles = ['Abia', 'Abel', 'Operations Manager'];
-        pwdListEl.innerHTML = '<strong>Active Account Passwords (Unique per User):</strong><br>' +
-          roles.map(r => `• <strong>${r}</strong>: <code>${getUserPassword(r)}</code>`).join('<br>');
-      }
 
       // Audit log
       document.getElementById('auditTableBody').innerHTML = state.auditLogs.map(a => `
