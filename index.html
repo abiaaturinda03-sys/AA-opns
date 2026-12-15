@@ -468,7 +468,7 @@
       <span id="storageBadge" class="pill ok">Saved Locally</span>
       <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abia')">Abia (Director)</button>
       <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abel')">Abel (Director)</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="switchRole('Operations Manager')">Operations Manager</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Operations Manager')">Manager</button>
       <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" onclick="exportJsonBackup()">Export JSON</button>
       <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
       <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
@@ -599,6 +599,13 @@
             <div class="form-group">
               <label for="millBranKg">Bran Produced (Kg)</label>
               <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millPaymentType">ALLAN Supply Terms</label>
+              <select id="millPaymentType" onchange="updateMillingPreview()">
+                <option value="Credit Delivery" selected>On Credit (Adds to ALLAN Balance)</option>
+                <option value="Paid Cash">Paid Cash on Delivery</option>
+              </select>
             </div>
           </div>
 
@@ -1017,25 +1024,34 @@
         </div>
 
         <div class="card">
-          <h2>Abia Director Security &amp; Password Control</h2>
+          <h2>Abia Security &amp; Per-User Password Control</h2>
           <div class="alert-box alert-info">
-            Only <strong>Abia</strong> can set or change passwords, download the Excel workbook or JSON backups, or reset workbook data.
+            Only <strong>Abia</strong> can set or change passwords (for <strong>Abia</strong>, <strong>Abel</strong>, and <strong>Operations Manager</strong>), download the Excel workbook or JSON backups, or reset workbook data.
           </div>
           <form onsubmit="handlePasswordChange(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label for="pwdCurrentAbia">Current Password</label>
+                <label for="pwdTargetUser">Target User Account</label>
+                <select id="pwdTargetUser">
+                  <option value="Abia">Abia (Director)</option>
+                  <option value="Abel">Abel (Director)</option>
+                  <option value="Operations Manager">Operations Manager</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="pwdCurrentAbia">Abia Current Password</label>
                 <input type="password" id="pwdCurrentAbia" required />
               </div>
               <div class="form-group">
-                <label for="pwdNewAbia">New Password</label>
-                <input type="password" id="pwdNewAbia" minlength="4" required />
+                <label for="pwdNewUser">New Password for Selected User</label>
+                <input type="password" id="pwdNewUser" minlength="4" required />
               </div>
             </div>
             <div style="margin-top: 12px;">
-              <button type="submit" class="btn btn-primary">Save Password (Abia Only)</button>
+              <button type="submit" class="btn btn-primary">Save User Password (Abia Only)</button>
             </div>
           </form>
+          <div id="userPasswordStatusList" style="margin-top: 14px; font-size: 0.82rem; color: var(--muted);"></div>
         </div>
       </div>
 
@@ -1078,7 +1094,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'aa_distributors_tracker_v2026';
+    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r2';
 
     const DEFAULT_BAG_COSTS = {
       '5kg': 600,
@@ -1088,7 +1104,11 @@
     };
 
     const BASELINE_STATE = {
-      directorPassword: 'Abia',
+      passwords: {
+        'Abia': 'Abia@2026',
+        'Abel': 'Abel@2026',
+        'Operations Manager': 'Mgr@2026'
+      },
       activeRole: 'Operations Manager',
       activeTab: 'mom',
       elecRate: 60,
@@ -1250,10 +1270,21 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026');
         if (!raw) return structuredClone(BASELINE_STATE);
         const parsed = JSON.parse(raw);
-        return Object.assign(structuredClone(BASELINE_STATE), parsed);
+        const merged = Object.assign(structuredClone(BASELINE_STATE), parsed);
+        const p = Object.assign(
+          structuredClone(BASELINE_STATE.passwords),
+          parsed.passwords || {}
+        );
+        if (!p['Abia'] || p['Abia'] === 'Abia') p['Abia'] = 'Abia@2026';
+        if (!p['Abel'] || p['Abel'] === p['Abia'] || p['Abel'] === 'Abia') p['Abel'] = 'Abel@2026';
+        if (!p['Operations Manager'] || p['Operations Manager'] === p['Abia'] || p['Operations Manager'] === p['Abel'] || p['Operations Manager'] === 'Abia') {
+          p['Operations Manager'] = 'Mgr@2026';
+        }
+        merged.passwords = p;
+        return merged;
       } catch (e) {
         return structuredClone(BASELINE_STATE);
       }
@@ -1341,21 +1372,30 @@
       showToast(`Active role: ${roleName}`);
     }
 
+    let pendingVerifyUser = null;
+
+    function getUserPassword(roleName) {
+      return (state.passwords && state.passwords[roleName]) || BASELINE_STATE.passwords[roleName];
+    }
+
     function openRoleModal(targetRole) {
+      pendingVerifyUser = targetRole;
       pendingAction = () => {
         switchRole(targetRole);
         if (targetRole === 'Abia' || targetRole === 'Abel') {
           switchTab('dashboard');
         }
       };
-      document.getElementById('authModalTitle').textContent = `${targetRole} (Director) Password`;
-      document.getElementById('authModalDesc').textContent = `Enter password to switch to ${targetRole}.`;
+      const label = targetRole === 'Operations Manager' ? 'Operations Manager' : `${targetRole} (Director)`;
+      document.getElementById('authModalTitle').textContent = `${label} Password`;
+      document.getElementById('authModalDesc').textContent = `Enter ${label} password to switch to this account.`;
       document.getElementById('authPasswordInput').value = '';
       document.getElementById('authModal').classList.add('open');
       setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
     }
 
-    function requirePassword(title, desc, callback) {
+    function requirePassword(title, desc, callback, verifyUser = null) {
+      pendingVerifyUser = verifyUser || state.activeRole;
       pendingAction = callback;
       document.getElementById('authModalTitle').textContent = title;
       document.getElementById('authModalDesc').textContent = desc;
@@ -1366,14 +1406,16 @@
 
     function closeAuthModal() {
       pendingAction = null;
+      pendingVerifyUser = null;
       document.getElementById('authModal').classList.remove('open');
     }
 
     function submitAuthModal(e) {
       e.preventDefault();
       const entered = document.getElementById('authPasswordInput').value;
-      if (entered !== state.directorPassword) {
-        alert('Incorrect password.');
+      const expected = getUserPassword(pendingVerifyUser || state.activeRole);
+      if (entered !== expected) {
+        alert(`Incorrect password for ${pendingVerifyUser || state.activeRole}.`);
         return;
       }
       const cb = pendingAction;
@@ -1386,7 +1428,7 @@
         requirePassword('Abia Password Verification', 'Only Abia can set or change passwords.', () => {
           switchRole('Abia');
           switchTab('settings');
-        });
+        }, 'Abia');
         return;
       }
       switchTab('settings');
@@ -1398,18 +1440,26 @@
         alert('Only Abia can change passwords.');
         return;
       }
+      const targetUser = document.getElementById('pwdTargetUser').value;
       const cur = document.getElementById('pwdCurrentAbia').value;
-      const nxt = document.getElementById('pwdNewAbia').value.trim();
-      if (cur !== state.directorPassword) {
-        alert('Current password is incorrect.');
+      const nxt = document.getElementById('pwdNewUser').value.trim();
+      if (cur !== getUserPassword('Abia')) {
+        alert('Abia current password is incorrect.');
         return;
       }
-      state.directorPassword = nxt;
+      for (const [role, existingPwd] of Object.entries(state.passwords)) {
+        if (role !== targetUser && existingPwd === nxt) {
+          alert(`Each user must have a unique password. "${nxt}" is already assigned to ${role}.`);
+          return;
+        }
+      }
+      state.passwords[targetUser] = nxt;
       document.getElementById('pwdCurrentAbia').value = '';
-      document.getElementById('pwdNewAbia').value = '';
-      addAudit('Updated system password.');
+      document.getElementById('pwdNewUser').value = '';
+      addAudit(`Updated unique password for ${targetUser}.`);
       saveState();
-      showToast('Password updated.');
+      renderAll();
+      showToast(`Unique password updated for ${targetUser}.`);
     }
 
     function requestWorkbookReset() {
@@ -1418,7 +1468,7 @@
         'Enter Abia password to reset all entries back to baseline.',
         () => {
           const fresh = structuredClone(BASELINE_STATE);
-          fresh.directorPassword = state.directorPassword;
+          fresh.passwords = structuredClone(state.passwords);
           fresh.activeRole = 'Abia';
           fresh.activeTab = state.activeTab;
           state = fresh;
@@ -1426,7 +1476,8 @@
           saveState();
           renderAll();
           showToast('Workbook reset to baseline.');
-        }
+        },
+        'Abia'
       );
     }
 
@@ -1463,6 +1514,31 @@
       `;
     }
 
+    function syncMillingBatchToSupplierLedger(entry) {
+      const maizeCost = Number(entry.rawKg || 0) * Number(entry.priceKg || 0);
+      const isPaidCash = entry.paymentType === 'Paid Cash';
+      const linkedId = 'sup-' + entry.id;
+      const existingIdx = state.supplierTxns.findIndex(t => t.id === linkedId || t.batchRefId === entry.id);
+
+      const supTxn = {
+        id: linkedId,
+        batchRefId: entry.id,
+        txnId: entry.batchId || ('DEL-' + String(state.supplierTxns.length + 1).padStart(3, '0')),
+        date: entry.date,
+        type: isPaidCash ? 'Cash Delivery' : 'Credit Delivery',
+        mode: isPaidCash ? 'Cash' : 'Credit (Unpaid)',
+        note: `Maize delivery ${fmt(entry.rawKg)} kg @ ${fmt(entry.priceKg)} UGX/kg`,
+        suppliedAmount: maizeCost,
+        paidAmount: isPaidCash ? maizeCost : 0
+      };
+
+      if (existingIdx >= 0) {
+        state.supplierTxns[existingIdx] = supTxn;
+      } else {
+        state.supplierTxns.push(supTxn);
+      }
+    }
+
     function handleMillingSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('millEditId').value;
@@ -1475,22 +1551,25 @@
         lossKg: Number(document.getElementById('millLossKg').value || 0),
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
-        branKg: Number(document.getElementById('millBranKg').value || 0)
+        branKg: Number(document.getElementById('millBranKg').value || 0),
+        paymentType: document.getElementById('millPaymentType').value || 'Credit Delivery'
       };
 
       const saveFn = () => {
         if (editId) {
           const idx = state.millingBatches.findIndex(x => x.id === editId);
           if (idx >= 0) state.millingBatches[idx] = entry;
-          addAudit(`Edited milling batch ${entry.batchId}`);
+          syncMillingBatchToSupplierLedger(entry);
+          addAudit(`Edited milling batch ${entry.batchId} & synced ALLAN ledger`);
         } else {
           state.millingBatches.unshift(entry);
-          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw)`);
+          syncMillingBatchToSupplierLedger(entry);
+          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw) & updated ALLAN ledger`);
         }
         saveState();
         resetMillingForm();
         renderAll();
-        showToast('Milling batch saved.');
+        showToast('Milling batch saved & ALLAN Supplier Ledger updated.');
       };
 
       if (editId) {
@@ -1512,6 +1591,7 @@
         document.getElementById('millPriceKg').value = item.priceKg;
         document.getElementById('millFlourKg').value = item.flourKg;
         document.getElementById('millBranKg').value = item.branKg;
+        document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
         document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
         updateMillingPreview();
         document.getElementById('millingForm').scrollIntoView({ behavior: 'smooth' });
@@ -1521,10 +1601,11 @@
     function deleteMillingBatch(id) {
       requirePassword('Verify Delete', 'Enter password to delete this milling batch.', () => {
         state.millingBatches = state.millingBatches.filter(x => x.id !== id);
-        addAudit('Deleted a milling batch.');
+        state.supplierTxns = state.supplierTxns.filter(t => t.id !== ('sup-' + id) && t.batchRefId !== id);
+        addAudit('Deleted a milling batch & removed linked ALLAN entry.');
         saveState();
         renderAll();
-        showToast('Batch deleted.');
+        showToast('Batch & linked supplier entry deleted.');
       });
     }
 
@@ -1735,7 +1816,7 @@
         amount: Number(document.getElementById('opexAmount').value || 0),
         note: document.getElementById('opexNote').value.trim()
       };
-      state.opex.unshift(entry);
+      state.expenditures.unshift(entry);
       addAudit(`Logged expenditure ${entry.category}: ${fmtUgx(entry.amount)}`);
       saveState();
       e.target.reset();
@@ -1746,7 +1827,7 @@
 
     function deleteOpexEntry(id) {
       requirePassword('Verify Delete', 'Enter password to delete this expenditure.', () => {
-        state.opex = state.opex.filter(x => x.id !== id);
+        state.expenditures = state.expenditures.filter(x => x.id !== id);
         addAudit('Deleted an expenditure record.');
         saveState();
         renderAll();
@@ -1838,7 +1919,7 @@
         requirePassword('Abia Export Verification', 'Only Abia can download workbook backups.', () => {
           switchRole('Abia');
           runJsonExport();
-        });
+        }, 'Abia');
         return;
       }
       runJsonExport();
@@ -1846,7 +1927,7 @@
 
     function runJsonExport() {
       const payload = structuredClone(state);
-      delete payload.directorPassword;
+      delete payload.passwords;
       addAudit('Exported JSON workbook backup.');
       saveState();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1917,7 +1998,7 @@
         requirePassword('Abia Excel Download', 'Only Abia can download the Excel workbook.', () => {
           switchRole('Abia');
           generateExcelFile();
-        });
+        }, 'Abia');
         return;
       }
       generateExcelFile();
@@ -2400,6 +2481,12 @@
       document.getElementById('cfgLabourRate').value = state.labourRate;
       document.getElementById('cfgOpeningCash').value = state.openingCash;
       document.getElementById('cfgAllanOpening').value = state.allanOpeningBalance;
+      const pwdListEl = document.getElementById('userPasswordStatusList');
+      if (pwdListEl) {
+        const roles = ['Abia', 'Abel', 'Operations Manager'];
+        pwdListEl.innerHTML = '<strong>Active Account Passwords (Unique per User):</strong><br>' +
+          roles.map(r => `• <strong>${r}</strong>: <code>${getUserPassword(r)}</code>`).join('<br>');
+      }
 
       // Audit log
       document.getElementById('auditTableBody').innerHTML = state.auditLogs.map(a => `
