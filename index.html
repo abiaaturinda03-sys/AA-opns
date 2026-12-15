@@ -1,69 +1,42 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A &amp; A Distributors — Operations &amp; Cash Flow Tracker</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --primary: #0f4c81;
-      --primary-dark: #093256;
-      --secondary: #15803d;
-      --secondary-dark: #166534;
-      --secondary-light: #dcfce7;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --warning: #b45309;
-      --warning-bg: #fef3c7;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
-      --info-bg: #e0f2fe;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
-
+<!-- ... existing code ... -->
     html, body {
       min-height: 100%;
+      width: 100%;
+      max-width: 100vw;
       overflow-y: auto;
       overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
     }
 
     header.app-header {
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: #ffffff;
-      padding: 14px 24px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: 10px 14px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
       position: sticky;
       top: 0;
       z-index: 40;
+      width: 100%;
     }
 
     .brand-lockup {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.18);
       border: 1px solid rgba(255, 255, 255, 0.35);
@@ -74,42 +47,20 @@
     }
 
     .brand-name {
-      font-size: 1.3rem;
+      font-size: clamp(1.05rem, 2.5vw, 1.3rem);
       font-weight: 700;
       letter-spacing: 0.2px;
       color: #ffffff;
+      white-space: nowrap;
     }
 
     .header-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
-
-    .pill {
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      white-space: nowrap;
-    }
-
-    .pill.ok {
-      background: var(--secondary-light);
-      color: var(--secondary-dark);
-      border-color: #86efac;
-    }
-
-    .pill.warn {
-      background: var(--warning-bg);
-      color: #92400e;
-      border-color: #f59e0b;
-    }
-
+<!-- ... existing code ... -->
     .btn {
       padding: 8px 13px;
       border: 1px solid transparent;
@@ -117,14 +68,17 @@
       font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background-color 0.15s ease, transform 0.08s ease;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      min-height: 36px;
     }
 
     .btn:active { transform: translateY(1px); }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; min-height: 34px; }
     .btn-primary { background: var(--primary); color: #ffffff; }
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-secondary { background: var(--secondary); color: #ffffff; }
@@ -135,10 +89,11 @@
     .btn-light:hover { background: #f8fafc; }
 
     .container {
+      width: 100%;
       max-width: 1380px;
-      margin: 18px auto 48px;
-      padding: 0 18px;
-      overflow: visible;
+      margin: 16px auto 48px;
+      padding: 0 16px;
+      overflow-x: clip;
     }
 
     .role-bar {
@@ -146,14 +101,15 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--primary);
       border-radius: 8px;
-      padding: 12px 16px;
+      padding: 12px 14px;
       margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px 14px;
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      font-size: 0.85rem;
     }
 
     .role-switch-group {
@@ -164,11 +120,24 @@
 
     .nav-tabs {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
       gap: 6px;
       margin-bottom: 16px;
       border-bottom: 2px solid var(--border);
       padding-bottom: 8px;
+      width: 100%;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .nav-tabs::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
     }
 
     .tab-btn {
@@ -180,6 +149,10 @@
       font-weight: 600;
       font-size: 0.82rem;
       cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 36px;
     }
 
     .tab-btn:hover { color: var(--primary); background: #f8fafc; }
@@ -191,7 +164,8 @@
 
     .tab-panel {
       display: none;
-      overflow: visible;
+      width: 100%;
+      min-width: 0;
     }
 
     .tab-panel.active {
@@ -200,9 +174,10 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+      gap: 12px;
       margin-bottom: 18px;
+      width: 100%;
     }
 
     .kpi-card {
@@ -212,6 +187,7 @@
       padding: 14px 16px;
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
       border-top: 4px solid var(--primary);
+      min-width: 0;
     }
 
     .kpi-card.green { border-top-color: var(--secondary); }
@@ -227,10 +203,11 @@
     }
 
     .kpi-card .value {
-      font-size: 1.32rem;
+      font-size: clamp(1.12rem, 2.2vw, 1.32rem);
       font-weight: 800;
       margin: 4px 0 2px;
       color: var(--text);
+      word-break: break-word;
     }
 
     .kpi-card .sub {
@@ -240,23 +217,25 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 16px;
       margin-bottom: 18px;
+      width: 100%;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
       margin-bottom: 18px;
-      overflow: visible;
+      width: 100%;
+      min-width: 0;
     }
 
     .card h2 {
-      font-size: 1.02rem;
+      font-size: clamp(0.95rem, 2vw, 1.04rem);
       color: var(--primary-dark);
       margin-bottom: 12px;
       padding-bottom: 8px;
@@ -270,14 +249,16 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
       gap: 12px;
+      width: 100%;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
 
     .form-group label {
@@ -289,10 +270,13 @@
     .form-group input,
     .form-group select,
     .form-group textarea {
+      width: 100%;
+      max-width: 100%;
+      min-height: 38px;
       padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       background: #ffffff;
       color: var(--text);
     }
@@ -313,15 +297,17 @@
       margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
-      font-size: 0.83rem;
+      gap: 8px 16px;
+      font-size: 0.82rem;
     }
 
     .calc-preview strong { color: var(--primary-dark); }
 
     .table-wrap {
       width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       max-height: 460px;
       overflow-y: auto;
       border: 1px solid var(--border);
@@ -339,6 +325,7 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
+      white-space: nowrap;
     }
 
     th {
@@ -356,30 +343,7 @@
     }
 
     tr:hover td { background: #f8fafc; }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 700;
-    }
-
-    .badge-green { background: var(--secondary-light); color: var(--secondary-dark); }
-    .badge-amber { background: var(--warning-bg); color: #92400e; }
-    .badge-red { background: var(--danger-bg); color: var(--danger); }
-    .badge-blue { background: var(--info-bg); color: var(--primary-dark); }
-
-    .alert-box {
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 0.83rem;
-      margin-bottom: 12px;
-    }
-
-    .alert-info { background: var(--info-bg); color: var(--primary-dark); border: 1px solid #bae6fd; }
-    .alert-warn { background: var(--warning-bg); color: #92400e; border: 1px solid #fde68a; }
-
+<!-- ... existing code ... -->
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -389,6 +353,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
     }
 
     .modal-backdrop.open { display: flex; }
@@ -396,11 +361,12 @@
     .modal-box {
       background: #ffffff;
       border-radius: 10px;
-      max-width: 460px;
+      max-width: 440px;
       width: 100%;
       padding: 20px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
       border-top: 4px solid var(--primary);
+      margin: auto;
     }
 
     .modal-box h3 {
@@ -418,14 +384,17 @@
     .modal-actions {
       display: flex;
       justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 14px;
     }
 
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 16px;
+      right: 16px;
+      left: auto;
+      max-width: calc(100vw - 32px);
       background: var(--primary-dark);
       color: #ffffff;
       padding: 10px 16px;
@@ -445,911 +414,56 @@
       transform: translateY(0);
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 900px) {
       .grid-2 { grid-template-columns: 1fr; }
-      header.app-header { padding: 12px 14px; }
+      header.app-header {
+        position: static;
+        padding: 12px 14px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 10px;
+        margin-top: 12px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .header-actions .btn-sm {
+        padding: 6px 8px;
+        font-size: 0.74rem;
+      }
+      .role-bar {
+        padding: 10px 12px;
+      }
+      .role-switch-group {
+        width: 100%;
+      }
+      .role-switch-group .btn {
+        flex: 1 1 auto;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+        gap: 10px;
+      }
+      .kpi-card {
+        padding: 12px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-actions .btn {
+        flex: 1 1 auto;
+      }
     }
   </style>
 </head>
-<body>
-  <header class="app-header">
-    <div class="brand-lockup">
-      <div class="brand-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#ffffff" stroke-width="2" />
-          <path d="M12 7L8 16H10.2L11 14H13L13.8 16H16L12 7ZM11.5 12.3L12 10.7L12.5 12.3H11.5Z" fill="#dcfce7" />
-        </svg>
-      </div>
-      <div class="brand-name">A &amp; A Distributors</div>
-    </div>
-
-    <div class="header-actions">
-      <span id="roleBadge" class="pill">Active: Operations Manager</span>
-      <span id="storageBadge" class="pill ok">Saved Locally</span>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abia')">Abia (Director)</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abel')">Abel (Director)</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Operations Manager')">Manager</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="openLoginModal()">Login Account</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" onclick="exportJsonBackup()">Export JSON</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
-      <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
-      <button type="button" class="btn btn-primary btn-sm" id="btnDownloadExcel" onclick="downloadExcelWorkbook()">Download Excel (.xlsx)</button>
-    </div>
-  </header>
-
-  <div class="container">
-    <div class="role-bar">
-      <div id="rolePermissionSummary">
-        <strong>Operations Manager</strong> — Active access to MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier entry. Password is only required when logging into an account; Abia alone controls passwords, downloads, and resets.
-      </div>
-      <div class="role-switch-group">
-        <button type="button" class="btn btn-primary btn-sm" onclick="openPasswordModal('Abia')">Set / Change Passwords (Abia)</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="requestWorkbookReset()">Reset Workbook Data (Abia)</button>
-      </div>
-    </div>
-
-    <nav class="nav-tabs" aria-label="Tracker Sections">
-      <button type="button" class="tab-btn" data-tab="dashboard" id="nav-dashboard" onclick="switchTab('dashboard')">Executive Dashboard</button>
-      <button type="button" class="tab-btn active" data-tab="mom" id="nav-mom" onclick="switchTab('mom')">MoM &amp; MTD Analytics</button>
-      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')">Maize &amp; Milling</button>
-      <button type="button" class="tab-btn" data-tab="sales" id="nav-sales" onclick="switchTab('sales')">Sales &amp; Receivables</button>
-      <button type="button" class="tab-btn" data-tab="credit" id="nav-credit" onclick="switchTab('credit')">Credit Ledger</button>
-      <button type="button" class="tab-btn" data-tab="expenditures" id="nav-expenditures" onclick="switchTab('expenditures')">Expenditures</button>
-      <button type="button" class="tab-btn" data-tab="packaging" id="nav-packaging" onclick="switchTab('packaging')">Packaging Inventory</button>
-      <button type="button" class="tab-btn" data-tab="suppliers" id="nav-suppliers" onclick="switchTab('suppliers')">Supplier Ledger (ALLAN)</button>
-      <button type="button" class="tab-btn" data-tab="settings" id="nav-settings" onclick="switchTab('settings')">Control &amp; Settings</button>
-    </nav>
-
-    <!-- 1. EXECUTIVE DASHBOARD -->
-    <section id="tab-dashboard" class="tab-panel">
-      <div class="kpi-grid" id="dashboardKpis"></div>
-      <div class="grid-2">
-        <div class="card">
-          <h2>Executive Financial &amp; Working Capital Summary</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Line Item</th>
-                  <th>Basis</th>
-                  <th class="num">Amount / Value</th>
-                </tr>
-              </thead>
-              <tbody id="execSummaryBody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Production, Returns &amp; ALLAN Supplier Snapshot</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Operational Metric</th>
-                  <th>Status / Notes</th>
-                  <th class="num">Current Value</th>
-                </tr>
-              </thead>
-              <tbody id="execOpsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. MOM & MTD ANALYTICS -->
-    <section id="tab-mom" class="tab-panel active">
-      <div class="kpi-grid" id="momKpis"></div>
-      <div class="card">
-        <h2>MTD vs. LMTD &amp; Monthly Performance Analytics</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Metric</th>
-                <th class="num">MTD (Active Month)</th>
-                <th class="num">LMTD (Prior Month Pace)</th>
-                <th class="num">Variance</th>
-                <th class="num">Growth %</th>
-                <th class="num">All-Time Logged</th>
-              </tr>
-            </thead>
-            <tbody id="momTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. MAIZE & MILLING -->
-    <section id="tab-milling" class="tab-panel">
-      <div class="card">
-        <h2>Log Maize Purchase &amp; Milling Batch (Power @ 60 UGX / Clean Kg)</h2>
-        <form id="millingForm" onsubmit="handleMillingSubmit(event)">
-          <input type="hidden" id="millEditId" value="" />
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="millBatchId">Batch ID</label>
-              <input type="text" id="millBatchId" placeholder="e.g. MM-003" required />
-            </div>
-            <div class="form-group">
-              <label for="millDate">Date</label>
-              <input type="date" id="millDate" required />
-            </div>
-            <div class="form-group">
-              <label for="millSupplier">Supplier</label>
-              <select id="millSupplier">
-                <option value="ALLAN" selected>ALLAN</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="millRawKg">Raw Maize Bought (Kg)</label>
-              <input type="number" id="millRawKg" step="0.1" min="0" value="1000" required oninput="updateMillingPreview()" />
-            </div>
-            <div class="form-group">
-              <label for="millLossKg">Cleaning Loss (Kg)</label>
-              <input type="number" id="millLossKg" step="0.1" min="0" value="50" required oninput="updateMillingPreview()" />
-            </div>
-            <div class="form-group">
-              <label for="millPriceKg">Buying Price / Kg (UGX)</label>
-              <input type="number" id="millPriceKg" step="1" min="0" value="1350" required oninput="updateMillingPreview()" />
-            </div>
-            <div class="form-group">
-              <label for="millFlourKg">Flour Produced (Kg)</label>
-              <input type="number" id="millFlourKg" step="0.1" min="0" value="560" required oninput="updateMillingPreview()" />
-            </div>
-            <div class="form-group">
-              <label for="millBranKg">Bran Produced (Kg)</label>
-              <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
-            </div>
-            <div class="form-group">
-              <label for="millPaymentType">ALLAN Supply Terms</label>
-              <select id="millPaymentType" onchange="updateMillingPreview()">
-                <option value="Credit Delivery" selected>On Credit (Adds to ALLAN Balance)</option>
-                <option value="Paid Cash">Paid Cash on Delivery</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="calc-preview" id="millingPreview"></div>
-
-          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="submit" class="btn btn-primary" id="millSubmitBtn">Save Milling Batch</button>
-            <button type="button" class="btn btn-light" onclick="resetMillingForm()">Clear Form</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>Maize Purchasing &amp; Milling Production Log</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Batch ID</th>
-                <th>Date</th>
-                <th>Supplier</th>
-                <th class="num">Raw Kg</th>
-                <th class="num">Clean Kg</th>
-                <th class="num">Clean Loss %</th>
-                <th class="num">Flour Kg</th>
-                <th class="num">Bran Kg</th>
-                <th class="num">Flour Yield %</th>
-                <th class="num">Maize Cost</th>
-                <th class="num">Power (60/kg)</th>
-                <th class="num">Labour</th>
-                <th class="num">Est. Flour/Kg</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="millingTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. SALES & RECEIVABLES (LOADED / SOLD / RETURNED) -->
-    <section id="tab-sales" class="tab-panel">
-      <div class="card">
-        <h2>Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections</h2>
-        <form id="saleForm" onsubmit="handleSaleSubmit(event)">
-          <input type="hidden" id="saleEditId" value="" />
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="saleDate">Date</label>
-              <input type="date" id="saleDate" required />
-            </div>
-            <div class="form-group">
-              <label for="saleProduct">Item / Channel</label>
-              <select id="saleProduct" onchange="updateSalePreview()">
-                <option value="Maize Flour (5Kg Bags)">Maize Flour (5Kg Bags)</option>
-                <option value="Maize Flour (10Kg Bags)">Maize Flour (10Kg Bags)</option>
-                <option value="Maize Flour (25Kg Bags)">Maize Flour (25Kg Bags)</option>
-                <option value="Maize Flour (50Kg Bags)">Maize Flour (50Kg Bags)</option>
-                <option value="Maize Bran (Bulk Kg)">Maize Bran (Bulk Kg)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="saleLoadedKg">Loaded Qty (Kg)</label>
-              <input type="number" id="saleLoadedKg" step="0.1" min="0" value="500" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleReturnedKg">Returned Qty (Kg)</label>
-              <input type="number" id="saleReturnedKg" step="0.1" min="0" value="25" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleBagsCount">Bags / Units Used</label>
-              <input type="number" id="saleBagsCount" step="1" min="0" value="50" oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="salePricePerKg">Unit Price / Kg (UGX)</label>
-              <input type="number" id="salePricePerKg" step="1" min="0" value="2600" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleCashCollected">Cash / MoMo Collected (UGX)</label>
-              <input type="number" id="saleCashCollected" step="1" min="0" value="1000000" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleCustomer">Customer / Route Note</label>
-              <input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" />
-            </div>
-          </div>
-
-          <div class="calc-preview" id="salePreview"></div>
-
-          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="submit" class="btn btn-secondary" id="saleSubmitBtn">Save Sales Entry</button>
-            <button type="button" class="btn btn-light" onclick="resetSaleForm()">Clear Form</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>Loaded, Sold &amp; Returned Log</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Item / Route</th>
-                <th class="num">Loaded (Kg)</th>
-                <th class="num">Returned (Kg)</th>
-                <th class="num">Sold (Kg)</th>
-                <th class="num">Return %</th>
-                <th class="num">Gross Sale</th>
-                <th class="num">Cash/MoMo</th>
-                <th class="num">Credit</th>
-                <th class="num">Running Cash</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="salesTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. CREDIT LEDGER (WITH LIVE REPAYMENT REDUCTION) -->
-    <section id="tab-credit" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Record New Credit Sale</h2>
-          <form id="creditForm" onsubmit="handleCreditSubmit(event)">
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="credDate">Date</label>
-                <input type="date" id="credDate" required />
-              </div>
-              <div class="form-group">
-                <label for="credCustomer">Customer Name</label>
-                <input type="text" id="credCustomer" placeholder="e.g. Nyendo Wholesale" required />
-              </div>
-              <div class="form-group">
-                <label for="credAmount">Credit Amount (UGX)</label>
-                <input type="number" id="credAmount" step="1" min="1" required />
-              </div>
-              <div class="form-group">
-                <label for="credDueDate">Due Date</label>
-                <input type="date" id="credDueDate" required />
-              </div>
-            </div>
-            <div style="margin-top: 12px;">
-              <button type="submit" class="btn btn-primary">Add Credit Entry</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <h2>Record Credit Payment (Reduces Credit Balance)</h2>
-          <form id="repayForm" onsubmit="handleRepaymentSubmit(event)">
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="repayCreditSelect">Open Credit Account</label>
-                <select id="repayCreditSelect" required></select>
-              </div>
-              <div class="form-group">
-                <label for="repayDate">Payment Date</label>
-                <input type="date" id="repayDate" required />
-              </div>
-              <div class="form-group">
-                <label for="repayAmount">Amount Paid (UGX)</label>
-                <input type="number" id="repayAmount" step="1" min="1" required />
-              </div>
-              <div class="form-group">
-                <label for="repayMode">Payment Mode</label>
-                <select id="repayMode">
-                  <option value="Cash">Cash</option>
-                  <option value="MTN MoMo">MTN MoMo</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                </select>
-              </div>
-            </div>
-            <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="submit" class="btn btn-secondary">Apply Payment &amp; Reduce Credit</button>
-              <button type="button" class="btn btn-light" onclick="exportCreditCsv()">Export Credit CSV</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Customer Credit &amp; Repayment Balances</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Customer</th>
-                <th>Due Date</th>
-                <th class="num">Credit Issued</th>
-                <th class="num">Total Paid</th>
-                <th class="num">Remaining Credit</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="creditTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. EXPENDITURES -->
-    <section id="tab-expenditures" class="tab-panel">
-      <div class="card">
-        <h2>Log Daily Operational Expenditure</h2>
-        <form id="opexForm" onsubmit="handleOpexSubmit(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="opexDate">Date</label>
-              <input type="date" id="opexDate" required />
-            </div>
-            <div class="form-group">
-              <label for="opexCategory">Category</label>
-              <select id="opexCategory">
-                <option value="Fuel">Fuel</option>
-                <option value="Food">Food</option>
-                <option value="Casual Labour">Casual Labour</option>
-                <option value="Water">Water</option>
-                <option value="Driver Allowance">Driver Allowance</option>
-                <option value="Sales Commission">Sales Commission</option>
-                <option value="Repairs & Maintenance">Repairs &amp; Maintenance</option>
-                <option value="Other Expenses">Other Expenses</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="opexAmount">Amount (UGX)</label>
-              <input type="number" id="opexAmount" step="1" min="1" required />
-            </div>
-            <div class="form-group">
-              <label for="opexNote">Receipt / Notes</label>
-              <input type="text" id="opexNote" placeholder="Optional note" />
-            </div>
-          </div>
-          <div style="margin-top: 12px;">
-            <button type="submit" class="btn btn-primary">Save Expenditure</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>Daily Operational Expenditures Log</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Category</th>
-                <th>Notes</th>
-                <th class="num">Amount (UGX)</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="opexTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. PACKAGING INVENTORY -->
-    <section id="tab-packaging" class="tab-panel">
-      <div class="card">
-        <h2>Live Branded Packaging Stock (5Kg, 10Kg, 25Kg, 50Kg)</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Bag SKU</th>
-                <th class="num">Unit Cost (UGX)</th>
-                <th class="num">Opening Stock</th>
-                <th class="num">Restocked</th>
-                <th class="num">Used in Sales</th>
-                <th class="num">Closing Stock</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="pkgSummaryBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Log Packaging Restock</h2>
-        <form id="pkgRestockForm" onsubmit="handlePkgRestockSubmit(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="pkgDate">Date</label>
-              <input type="date" id="pkgDate" required />
-            </div>
-            <div class="form-group">
-              <label for="pkgSize">Bag Size</label>
-              <select id="pkgSize" onchange="syncBagCostInput()">
-                <option value="5kg">5kg</option>
-                <option value="10kg">10kg</option>
-                <option value="25kg">25kg</option>
-                <option value="50kg">50kg</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="pkgQty">Bags Received</label>
-              <input type="number" id="pkgQty" step="1" min="1" required />
-            </div>
-            <div class="form-group">
-              <label for="pkgUnitCost">Unit Cost (UGX)</label>
-              <input type="number" id="pkgUnitCost" step="1" min="1" value="600" required />
-            </div>
-            <div class="form-group">
-              <label for="pkgNote">Supplier / Notes</label>
-              <input type="text" id="pkgNote" placeholder="Delivery note" />
-            </div>
-          </div>
-          <div style="margin-top: 12px;">
-            <button type="submit" class="btn btn-secondary">Add Packaging Restock</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- 8. SUPPLIER LEDGER (ALLAN ONLY) -->
-    <section id="tab-suppliers" class="tab-panel">
-      <div class="kpi-grid" id="supplierKpis"></div>
-
-      <div class="card">
-        <h2>Log ALLAN Maize Delivery or Cash / Credit Settlement</h2>
-        <form id="supplierForm" onsubmit="handleSupplierSubmit(event)">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="supDate">Date</label>
-              <input type="date" id="supDate" required />
-            </div>
-            <div class="form-group">
-              <label for="supSupplier">Supplier</label>
-              <input type="text" id="supSupplier" value="ALLAN" readonly />
-            </div>
-            <div class="form-group">
-              <label for="supEntryType">Entry Type</label>
-              <select id="supEntryType">
-                <option value="Payment">Payment to ALLAN (Reduces Balance)</option>
-                <option value="Credit Delivery">Credit Maize Supply (Increases Balance)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="supAmount">Amount (UGX)</label>
-              <input type="number" id="supAmount" step="1" min="1" required />
-            </div>
-            <div class="form-group">
-              <label for="supMode">Payment Mode</label>
-              <select id="supMode">
-                <option value="Cash">Cash</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-                <option value="MTN MoMo">MTN MoMo</option>
-                <option value="Credit (Unpaid)">Credit (Unpaid)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="supNote">Reference / Notes</label>
-              <input type="text" id="supNote" placeholder="e.g. Cash paid at Pachwa" />
-            </div>
-          </div>
-          <div style="margin-top: 12px;">
-            <button type="submit" class="btn btn-primary">Record ALLAN Entry</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>ALLAN Transaction Ledger &amp; Running Balance</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Txn ID</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Mode</th>
-                <th>Notes</th>
-                <th class="num">Maize Supplied</th>
-                <th class="num">Paid / Settled</th>
-                <th class="num">Running Balance Due</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="supplierTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 9. CONTROL & SETTINGS -->
-    <section id="tab-settings" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Production &amp; Valuation Rates</h2>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="cfgElecRate">Processing Power Rate (UGX / Clean Kg)</label>
-              <input type="number" id="cfgElecRate" step="1" min="0" value="60" onchange="updateRatesFromSettings()" />
-            </div>
-            <div class="form-group">
-              <label for="cfgLabourRate">Milling Labour Rate (UGX / Clean Kg)</label>
-              <input type="number" id="cfgLabourRate" step="1" min="0" value="40" onchange="updateRatesFromSettings()" />
-            </div>
-            <div class="form-group">
-              <label for="cfgOpeningCash">Opening Cash at Hand (UGX)</label>
-              <input type="number" id="cfgOpeningCash" step="1" value="4850000" onchange="updateRatesFromSettings()" />
-            </div>
-            <div class="form-group">
-              <label for="cfgAllanOpening">ALLAN Opening Balance (UGX)</label>
-              <input type="number" id="cfgAllanOpening" step="1" value="10427210" onchange="updateRatesFromSettings()" />
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Abia Security &amp; Per-User Password Control</h2>
-          <div class="alert-box alert-info">
-            Only <strong>Abia</strong> can set or change passwords (for <strong>Abia</strong>, <strong>Abel</strong>, and <strong>Operations Manager</strong>), download the Excel workbook or JSON backups, or reset workbook data.
-          </div>
-          <form onsubmit="handlePasswordChange(event)">
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="pwdTargetUser">Target User Account</label>
-                <select id="pwdTargetUser">
-                  <option value="Abia">Abia (Director)</option>
-                  <option value="Abel">Abel (Director)</option>
-                  <option value="Operations Manager">Operations Manager</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="pwdCurrentAbia">Abia Current Password</label>
-                <input type="password" id="pwdCurrentAbia" required />
-              </div>
-              <div class="form-group">
-                <label for="pwdNewUser">New Password for Selected User</label>
-                <input type="password" id="pwdNewUser" minlength="4" required />
-              </div>
-            </div>
-            <div style="margin-top: 12px;">
-              <button type="submit" class="btn btn-primary">Save User Password (Abia Only)</button>
-            </div>
-          </form>
-          <div id="userPasswordStatusList" style="margin-top: 14px; font-size: 0.82rem; color: var(--muted);"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Activity &amp; Security Audit Trail</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Role</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="auditTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- PASSWORD / ROLE MODAL -->
-  <div class="modal-backdrop" id="authModal">
-    <div class="modal-box">
-      <h3 id="authModalTitle">Account Login</h3>
-      <p id="authModalDesc">Enter password to log in.</p>
-      <form onsubmit="submitAuthModal(event)">
-        <div class="form-group" id="authLoginUserGroup" style="display:none; margin-bottom: 10px;">
-          <label for="authLoginUserSelect">Select User Account</label>
-          <select id="authLoginUserSelect" onchange="syncLoginModalUser()">
-            <option value="Abia">Abia (Director)</option>
-            <option value="Abel">Abel (Director)</option>
-            <option value="Operations Manager">Operations Manager</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="authPasswordInput">Password</label>
-          <input type="password" id="authPasswordInput" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-light" onclick="closeAuthModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="authModalSubmitBtn">Log In</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r2';
-
-    const DEFAULT_BAG_COSTS = {
-      '5kg': 600,
-      '10kg': 680,
-      '25kg': 860,
-      '50kg': 1250
-    };
-
-    const BASELINE_STATE = {
-      passwords: {
-        'Abia': 'Abia@2026',
-        'Abel': 'Abel@2026',
-        'Operations Manager': 'Mgr@2026'
-      },
-      activeRole: 'Operations Manager',
-      activeTab: 'mom',
-      elecRate: 60,
-      labourRate: 40,
-      openingCash: 4850000,
-      openingFlourKg: 3200,
-      openingBranKg: 1450,
-      allanOpeningBalance: 10427210,
-      openingPackaging: {
-        '5kg': 600,
-        '10kg': 450,
-        '25kg': 300,
-        '50kg': 220
-      },
-      mtdReference: {
-        mtdSales: 21340000,
-        lmtdSales: 18450000,
-        mtdFlourKg: 9700,
-        lmtdFlourKg: 8386
-      },
-      millingBatches: [
-        {
-          id: 'mb-1',
-          batchId: 'MM-001',
-          date: '2026-11-26',
-          supplier: 'ALLAN',
-          rawKg: 5886,
-          lossKg: 283,
-          priceKg: 1370,
-          flourKg: 3232,
-          branKg: 2326.7
-        },
-        {
-          id: 'mb-2',
-          batchId: 'MM-002',
-          date: '2026-11-30',
-          supplier: 'ALLAN',
-          rawKg: 3255,
-          lossKg: 72.6,
-          priceKg: 1300,
-          flourKg: 1862,
-          branKg: 1284.5
-        }
-      ],
-      sales: [
-        {
-          id: 'sl-1',
-          date: '2026-12-08',
-          product: 'Maize Flour (10Kg Bags)',
-          loadedKg: 1500,
-          returnedKg: 45,
-          bagsCount: 145,
-          pricePerKg: 2600,
-          cashCollected: 3783000,
-          customer: 'Masaka Route'
-        },
-        {
-          id: 'sl-2',
-          date: '2026-12-09',
-          product: 'Maize Flour (25Kg Bags)',
-          loadedKg: 420,
-          returnedKg: 25,
-          bagsCount: 16,
-          pricePerKg: 2600,
-          cashCollected: 1027000,
-          customer: 'Kyengera Route'
-        }
-      ],
-      credits: [
-        {
-          id: 'cr-1',
-          date: '2026-12-06',
-          customer: 'Nyendo Wholesale',
-          amount: 1760000,
-          dueDate: '2026-12-16'
-        },
-        {
-          id: 'cr-2',
-          date: '2026-12-09',
-          customer: 'Buwama Depot',
-          amount: 1100000,
-          dueDate: '2026-12-19'
-        }
-      ],
-      repayments: [
-        {
-          id: 'rp-1',
-          creditId: 'cr-1',
-          date: '2026-12-08',
-          amount: 760000,
-          mode: 'Cash'
-        }
-      ],
-      expenditures: [
-        {
-          id: 'ex-1',
-          date: '2026-12-08',
-          category: 'Fuel',
-          amount: 150500,
-          note: 'Van route fuel'
-        },
-        {
-          id: 'ex-2',
-          date: '2026-12-09',
-          category: 'Casual Labour',
-          amount: 120000,
-          note: 'Offloading & bagging'
-        }
-      ],
-      packagingRestocks: [
-        {
-          id: 'pk-1',
-          date: '2026-11-26',
-          size: '5kg',
-          qty: 2000,
-          unitCost: 600,
-          note: 'Initial batch'
-        }
-      ],
-      supplierTxns: [
-        {
-          id: 'st-1',
-          txnId: 'MM-001',
-          date: '2026-11-26',
-          type: 'Credit Delivery',
-          mode: 'Credit (Unpaid)',
-          note: 'Maize delivery 5,886 kg @ 1,370',
-          suppliedAmount: 8063820,
-          paidAmount: 0
-        },
-        {
-          id: 'st-2',
-          txnId: 'PAY-001',
-          date: '2026-11-26',
-          type: 'Payment',
-          mode: 'Bank Transfer',
-          note: 'Settlement to ALLAN',
-          suppliedAmount: 0,
-          paidAmount: 2000000
-        },
-        {
-          id: 'st-3',
-          txnId: 'MM-002',
-          date: '2026-11-30',
-          type: 'Credit Delivery',
-          mode: 'Credit (Unpaid)',
-          note: 'Maize delivery 3,255 kg @ 1,300',
-          suppliedAmount: 4231500,
-          paidAmount: 0
-        }
-      ],
-      auditLogs: [
-        { time: '2026-12-15 08:00', role: 'Abia', action: 'Initialized A & A Distributors interactive tracker.' }
-      ]
-    };
-
-    let state = loadState();
-    let pendingAction = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026');
-        if (!raw) return structuredClone(BASELINE_STATE);
-        const parsed = JSON.parse(raw);
-        const merged = Object.assign(structuredClone(BASELINE_STATE), parsed);
-        const p = Object.assign(
-          structuredClone(BASELINE_STATE.passwords),
-          parsed.passwords || {}
-        );
-        if (!p['Abia'] || p['Abia'] === 'Abia') p['Abia'] = 'Abia@2026';
-        if (!p['Abel'] || p['Abel'] === p['Abia'] || p['Abel'] === 'Abia') p['Abel'] = 'Abel@2026';
-        if (!p['Operations Manager'] || p['Operations Manager'] === p['Abia'] || p['Operations Manager'] === p['Abel'] || p['Operations Manager'] === 'Abia') {
-          p['Operations Manager'] = 'Mgr@2026';
-        }
-        merged.passwords = p;
-        return merged;
-      } catch (e) {
-        return structuredClone(BASELINE_STATE);
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const badge = document.getElementById('storageBadge');
-      if (badge) {
-        badge.textContent = 'Saved Locally';
-        badge.className = 'pill ok';
-      }
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    function fmt(num) {
-      const n = Number(num || 0);
-      return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    }
-
-    function fmtUgx(num) {
-      return 'UGX ' + Math.round(Number(num || 0)).toLocaleString('en-US');
-    }
-
-    function addAudit(action) {
-      const now = new Date().toISOString().replace('T', ' ').slice(0, 16);
-      state.auditLogs.unshift({ time: now, role: state.activeRole, action });
-      if (state.auditLogs.length > 100) state.auditLogs.pop();
-    }
-
-    function isAbia() {
-      return state.activeRole === 'Abia';
-    }
-
-    function isAbel() {
-      return state.activeRole === 'Abel';
-    }
-
-    function isDirector() {
-      return isAbia() || isAbel();
-    }
-
-    function canAccessTab(tabName) {
-      if (tabName === 'settings') return isAbia();
-      if (tabName === 'dashboard') return isDirector();
-      return true;
-    }
-
+<!-- ... existing code ... -->
     function switchTab(tabName) {
       if (!canAccessTab(tabName)) {
         if (tabName === 'settings') {
@@ -1361,7 +475,11 @@
       }
       state.activeTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isActive);
+        if (isActive && typeof btn.scrollIntoView === 'function') {
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
       });
       document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.toggle('active', panel.id === 'tab-' + tabName);
@@ -1369,69 +487,23 @@
       saveState();
       renderAll();
     }
-
-    function switchRole(roleName) {
-      state.activeRole = roleName;
-      if (!canAccessTab(state.activeTab)) {
-        state.activeTab = 'mom';
-      }
-      addAudit(`Logged in as ${roleName}`);
-      saveState();
-      renderAll();
-      showToast(`Logged in as ${roleName}`);
+<!-- ... existing code ... -->
+    // Initialize defaults on first load
+    const today = new Date().toISOString().slice(0, 10);
+    ['millDate', 'saleDate', 'credDate', 'repayDate', 'opexDate', 'pkgDate', 'supDate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = today;
+    });
+    const dueEl = document.getElementById('credDueDate');
+    if (dueEl && !dueEl.value) {
+      const d = new Date(Date.now() + 7 * 86400000);
+      dueEl.value = d.toISOString().slice(0, 10);
     }
 
-    let pendingVerifyUser = null;
-
-    function getUserPassword(roleName) {
-      return (state.passwords && state.passwords[roleName]) || BASELINE_STATE.passwords[roleName];
+    if (!canAccessTab(state.activeTab)) {
+      state.activeTab = 'mom';
     }
-
-    function openRoleModal(targetRole) {
-      if (state.activeRole === targetRole) {
-        showToast(`Already logged in as ${targetRole}.`);
-        return;
-      }
-      pendingVerifyUser = targetRole;
-      pendingAction = () => {
-        switchRole(targetRole);
-        if (targetRole === 'Abia' || targetRole === 'Abel') {
-          switchTab('dashboard');
-        }
-      };
-      const label = targetRole === 'Operations Manager' ? 'Operations Manager' : `${targetRole} (Director)`;
-      document.getElementById('authLoginUserGroup').style.display = 'none';
-      document.getElementById('authModalTitle').textContent = `Log In as ${label}`;
-      document.getElementById('authModalDesc').textContent = `Enter ${label} password to log into this account.`;
-      document.getElementById('authModalSubmitBtn').textContent = 'Log In';
-      document.getElementById('authPasswordInput').value = '';
-      document.getElementById('authModal').classList.add('open');
-      setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
-    }
-
-    function openLoginModal() {
-      const sel = document.getElementById('authLoginUserSelect');
-      sel.value = state.activeRole || 'Operations Manager';
-      pendingVerifyUser = sel.value;
-      pendingAction = () => {
-        const chosen = sel.value;
-        if (chosen !== state.activeRole) {
-          switchRole(chosen);
-          if (chosen === 'Abia' || chosen === 'Abel') {
-            switchTab('dashboard');
-          }
-        } else {
-          showToast(`Already logged in as ${chosen}.`);
-        }
-      };
-      document.getElementById('authLoginUserGroup').style.display = '';
-      document.getElementById('authModalTitle').textContent = 'Account Login';
-      document.getElementById('authModalDesc').textContent = `Enter password for ${pendingVerifyUser} to log in.`;
-      document.getElementById('authModalSubmitBtn').textContent = 'Log In';
-      document.getElementById('authPasswordInput').value = '';
-      document.getElementById('authModal').classList.add('open');
-      setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
-    }
-
-    function syncLoginModalUser() {
-      const chosen = document.getElementById('authLoginUserSelect').value;
+    switchTab(state.activeTab || 'mom');
+  </script>
+</body>
+</html>
