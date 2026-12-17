@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A &amp; A Distributors — Operations &amp; Cash Flow Tracker</title>
+  <title>A &amp; A Distributors — Operations, Batch P&amp;L &amp; Cash Flow Tracker</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --primary: #0f4c81;
-      --primary-dark: #093256;
-      --secondary: #15803d;
-      --secondary-dark: #166534;
-      --secondary-light: #dcfce7;
-      --bg: #f1f5f9;
+      --brand-blue: #0089cf;
+      --brand-blue-dark: #005f94;
+      --brand-blue-soft: #e0f2fe;
+      --brand-green: #008a3e;
+      --brand-green-dark: #00622b;
+      --brand-green-soft: #dcfce7;
+      --bg: #eef5f9;
       --card: #ffffff;
       --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --muted: #526071;
+      --border: #d5e2ec;
       --warning: #b45309;
       --warning-bg: #fef3c7;
       --danger: #b91c1c;
       --danger-bg: #fee2e2;
       --info-bg: #e0f2fe;
+      --shadow-sm: 0 2px 8px rgba(0, 95, 148, 0.07);
+      --shadow-md: 0 10px 28px rgba(0, 72, 114, 0.14);
     }
 
     * {
@@ -35,13 +38,83 @@
       min-height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
-      background: var(--bg);
+      background: linear-gradient(180deg, #e7f2f8 0%, var(--bg) 45%, #e8f4ed 100%);
       color: var(--text);
       line-height: 1.5;
     }
 
+    /* Gatekeeper Lock Screen */
+    .gatekeeper-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(0, 138, 62, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(0, 137, 207, 0.26), transparent 45%),
+        linear-gradient(135deg, #043959 0%, #006a9e 52%, #006b30 100%);
+    }
+
+    .gatekeeper-screen.hidden {
+      display: none;
+    }
+
+    .gatekeeper-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(3, 27, 43, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .gatekeeper-banner {
+      background: linear-gradient(135deg, var(--brand-blue), var(--brand-green));
+      color: #ffffff;
+      padding: 22px 24px;
+      text-align: center;
+    }
+
+    .gatekeeper-emblem {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gatekeeper-banner .sub-brand {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.2);
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+
+    .gatekeeper-body {
+      padding: 22px 24px 24px;
+    }
+
+    .gatekeeper-body p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
     header.app-header {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      background: linear-gradient(135deg, var(--brand-blue-dark) 0%, var(--brand-blue) 52%, var(--brand-green) 100%);
       color: #ffffff;
       padding: 14px 24px;
       display: flex;
@@ -49,10 +122,11 @@
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 4px 16px rgba(0, 72, 114, 0.22);
       position: sticky;
       top: 0;
       z-index: 40;
+      border-bottom: 3px solid #4ade80;
     }
 
     .brand-lockup {
@@ -62,11 +136,11 @@
     }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -74,10 +148,18 @@
     }
 
     .brand-name {
-      font-size: 1.3rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
       color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .brand-tagline {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #dcfce7;
+      letter-spacing: 0.4px;
     }
 
     .header-actions {
@@ -87,79 +169,56 @@
       gap: 8px;
     }
 
-    .pill {
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      white-space: nowrap;
-    }
-
-    .pill.ok {
-      background: var(--secondary-light);
-      color: var(--secondary-dark);
-      border-color: #86efac;
-    }
-
-    .pill.warn {
-      background: var(--warning-bg);
-      color: #92400e;
-      border-color: #f59e0b;
-    }
-
     .btn {
       padding: 8px 13px;
       border: 1px solid transparent;
-      border-radius: 6px;
-      font-size: 0.83rem;
-      font-weight: 600;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.08s ease;
+      transition: background-color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
 
     .btn:active { transform: translateY(1px); }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
-    .btn-primary { background: var(--primary); color: #ffffff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-secondary { background: var(--secondary); color: #ffffff; }
-    .btn-secondary:hover { background: var(--secondary-dark); }
+    .btn-sm { padding: 6px 10px; font-size: 0.77rem; }
+    .btn-primary { background: var(--brand-blue); color: #ffffff; box-shadow: 0 2px 6px rgba(0, 137, 207, 0.25); }
+    .btn-primary:hover { background: var(--brand-blue-dark); }
+    .btn-secondary { background: var(--brand-green); color: #ffffff; box-shadow: 0 2px 6px rgba(0, 138, 62, 0.25); }
+    .btn-secondary:hover { background: var(--brand-green-dark); }
     .btn-danger { background: var(--danger); color: #ffffff; }
     .btn-danger:hover { background: #991b1b; }
     .btn-light { background: #ffffff; color: var(--text); border-color: var(--border); }
-    .btn-light:hover { background: #f8fafc; }
+    .btn-light:hover { background: #f0f9ff; border-color: var(--brand-blue); color: var(--brand-blue-dark); }
 
     .container {
-      max-width: 1380px;
-      margin: 18px auto 48px;
+      max-width: 1400px;
+      margin: 18px auto 52px;
       padding: 0 18px;
       overflow: visible;
     }
 
-    .role-bar {
-      background: var(--card);
+    .rate-strip {
+      background: linear-gradient(90deg, rgba(0, 137, 207, 0.08), rgba(0, 138, 62, 0.08));
       border: 1px solid var(--border);
-      border-left: 4px solid var(--primary);
-      border-radius: 8px;
-      padding: 12px 16px;
+      border-radius: 10px;
+      padding: 9px 14px;
       margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      gap: 12px 22px;
+      font-size: 0.8rem;
+      color: var(--text);
     }
 
-    .role-switch-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+    .rate-strip span strong {
+      color: var(--brand-blue-dark);
+    }
+
+    .rate-strip span.green-tag strong {
+      color: var(--brand-green-dark);
     }
 
     .nav-tabs {
@@ -167,26 +226,32 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 16px;
-      border-bottom: 2px solid var(--border);
+      border-bottom: 2px solid var(--brand-blue);
       padding-bottom: 8px;
     }
 
     .tab-btn {
-      padding: 8px 13px;
+      padding: 8px 14px;
       border: 1px solid var(--border);
       background: #ffffff;
       color: var(--muted);
-      border-radius: 6px 6px 0 0;
-      font-weight: 600;
+      border-radius: 8px 8px 0 0;
+      font-weight: 700;
       font-size: 0.82rem;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
-    .tab-btn:hover { color: var(--primary); background: #f8fafc; }
+    .tab-btn:hover {
+      color: var(--brand-blue-dark);
+      background: #f0f9ff;
+      border-color: var(--brand-blue);
+    }
+
     .tab-btn.active {
-      background: var(--primary);
+      background: linear-gradient(135deg, var(--brand-blue), var(--brand-green));
       color: #ffffff;
-      border-color: var(--primary);
+      border-color: var(--brand-blue-dark);
     }
 
     .tab-panel {
@@ -208,33 +273,36 @@
     .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px 16px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-      border-top: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+      border-top: 4px solid var(--brand-blue);
     }
 
-    .kpi-card.green { border-top-color: var(--secondary); }
+    .kpi-card.green { border-top-color: var(--brand-green); }
     .kpi-card.amber { border-top-color: var(--warning); }
     .kpi-card.red { border-top-color: var(--danger); }
 
     .kpi-card .label {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.45px;
       color: var(--muted);
       font-weight: 700;
     }
 
     .kpi-card .value {
-      font-size: 1.32rem;
+      font-size: 1.3rem;
       font-weight: 800;
       margin: 4px 0 2px;
       color: var(--text);
     }
 
+    .kpi-card .value.profit { color: var(--brand-green-dark); }
+    .kpi-card .value.loss { color: var(--danger); }
+
     .kpi-card .sub {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--muted);
     }
 
@@ -248,19 +316,19 @@
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 18px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+      box-shadow: var(--shadow-sm);
       margin-bottom: 18px;
       overflow: visible;
     }
 
     .card h2 {
       font-size: 1.02rem;
-      color: var(--primary-dark);
+      color: var(--brand-blue-dark);
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 2px solid var(--brand-blue-soft);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -270,7 +338,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px;
     }
 
@@ -282,7 +350,7 @@
 
     .form-group label {
       font-size: 0.78rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--text);
     }
 
@@ -290,8 +358,8 @@
     .form-group select,
     .form-group textarea {
       padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border: 1px solid #bfd3e3;
+      border-radius: 7px;
       font-size: 0.86rem;
       background: #ffffff;
       color: var(--text);
@@ -301,23 +369,25 @@
     .form-group select:focus,
     .form-group textarea:focus {
       outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.14);
+      border-color: var(--brand-blue);
+      box-shadow: 0 0 0 3px rgba(0, 137, 207, 0.15);
     }
 
     .calc-preview {
-      background: #f8fafc;
-      border: 1px dashed #94a3b8;
-      border-radius: 6px;
-      padding: 10px 12px;
+      background: linear-gradient(90deg, #f0f9ff 0%, #f0fdf4 100%);
+      border: 1.5px dashed var(--brand-blue);
+      border-radius: 8px;
+      padding: 11px 14px;
       margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 10px 18px;
       font-size: 0.83rem;
     }
 
-    .calc-preview strong { color: var(--primary-dark); }
+    .calc-preview strong { color: var(--brand-blue-dark); }
+    .calc-preview .pnl-pos { color: var(--brand-green-dark); font-weight: 800; }
+    .calc-preview .pnl-neg { color: var(--danger); font-weight: 800; }
 
     .table-wrap {
       width: 100%;
@@ -325,13 +395,13 @@
       max-height: 460px;
       overflow-y: auto;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
     }
 
     th, td {
@@ -339,11 +409,12 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
+      white-space: nowrap;
     }
 
     th {
-      background: #f8fafc;
-      color: var(--text);
+      background: linear-gradient(180deg, #e6f4fb, #d8eef8);
+      color: var(--brand-blue-dark);
       font-weight: 700;
       position: sticky;
       top: 0;
@@ -355,37 +426,51 @@
       font-variant-numeric: tabular-nums;
     }
 
-    tr:hover td { background: #f8fafc; }
+    tr:hover td { background: #f4fafe; }
+
+    .profit-text { color: var(--brand-green-dark); font-weight: 700; }
+    .loss-text { color: var(--danger); font-weight: 700; }
 
     .badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 700;
     }
 
-    .badge-green { background: var(--secondary-light); color: var(--secondary-dark); }
+    .badge-green { background: var(--brand-green-soft); color: var(--brand-green-dark); }
     .badge-amber { background: var(--warning-bg); color: #92400e; }
     .badge-red { background: var(--danger-bg); color: var(--danger); }
-    .badge-blue { background: var(--info-bg); color: var(--primary-dark); }
+    .badge-blue { background: var(--info-bg); color: var(--brand-blue-dark); }
 
     .alert-box {
       padding: 10px 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 0.83rem;
       margin-bottom: 12px;
     }
 
-    .alert-info { background: var(--info-bg); color: var(--primary-dark); border: 1px solid #bae6fd; }
-    .alert-warn { background: var(--warning-bg); color: #92400e; border: 1px solid #fde68a; }
+    .alert-info { background: var(--info-bg); color: var(--brand-blue-dark); border: 1px solid #bae6fd; }
+
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 14px;
+      background: #f0f9ff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
 
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.56);
-      z-index: 100;
+      background: rgba(4, 39, 59, 0.62);
+      z-index: 150;
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -395,17 +480,17 @@
 
     .modal-box {
       background: #ffffff;
-      border-radius: 10px;
+      border-radius: 12px;
       max-width: 460px;
       width: 100%;
       padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-      border-top: 4px solid var(--primary);
+      box-shadow: var(--shadow-md);
+      border-top: 5px solid var(--brand-blue);
     }
 
     .modal-box h3 {
       margin-bottom: 8px;
-      color: var(--primary-dark);
+      color: var(--brand-blue-dark);
       font-size: 1.05rem;
     }
 
@@ -426,14 +511,14 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--primary-dark);
+      background: linear-gradient(135deg, var(--brand-blue-dark), var(--brand-green-dark));
       color: #ffffff;
       padding: 10px 16px;
       border-radius: 8px;
       font-size: 0.84rem;
       font-weight: 600;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
-      z-index: 200;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      z-index: 250;
       opacity: 0;
       transform: translateY(10px);
       transition: 0.2s ease;
@@ -452,39 +537,65 @@
   </style>
 </head>
 <body>
+  <!-- GATEKEEPER PASSWORD SCREEN (NO PUBLIC HINT) -->
+  <div class="gatekeeper-screen" id="gatekeeperScreen">
+    <div class="gatekeeper-card">
+      <div class="gatekeeper-banner">
+        <div class="gatekeeper-emblem" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#ffffff" stroke-width="2" />
+            <path d="M12 7L8 16H10.2L11 14H13L13.8 16H16L12 7ZM11.5 12.3L12 10.7L12.5 12.3H11.5Z" fill="#dcfce7" />
+          </svg>
+        </div>
+        <div class="brand-name">A &amp; A DISTRIBUTORS</div>
+        <div class="brand-tagline">QUALITY MAIZE FLOUR • PACHWA, KAGADI DISTRICT</div>
+        <div class="sub-brand">Protected Access Portal</div>
+      </div>
+      <div class="gatekeeper-body">
+        <p>Enter your authorized access password to unlock the portal.</p>
+        <form id="gatekeeperForm" onsubmit="unlockGatekeeper(event)">
+          <div class="form-group">
+            <label for="gatekeeperPasswordInput">Access Password</label>
+            <input type="password" id="gatekeeperPasswordInput" placeholder="Enter access password" autocomplete="off" required />
+          </div>
+          <div class="modal-actions" style="justify-content: stretch; margin-top: 16px;">
+            <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 10px 14px;">
+              Unlock Portal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <header class="app-header">
     <div class="brand-lockup">
       <div class="brand-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
           <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#ffffff" stroke-width="2" />
           <path d="M12 7L8 16H10.2L11 14H13L13.8 16H16L12 7ZM11.5 12.3L12 10.7L12.5 12.3H11.5Z" fill="#dcfce7" />
         </svg>
       </div>
-      <div class="brand-name">A &amp; A Distributors</div>
+      <div>
+        <div class="brand-name">A &amp; A Distributors</div>
+        <div class="brand-tagline">Quality Maize Flour • Pachwa, Kagadi</div>
+      </div>
     </div>
 
     <div class="header-actions">
-      <span id="roleBadge" class="pill">Active: Operations Manager</span>
-      <span id="storageBadge" class="pill ok">Saved Locally</span>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abia')">Abia (Director)</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Abel')">Abel (Director)</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="openRoleModal('Operations Manager')">Manager</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" onclick="exportJsonBackup()">Export JSON</button>
-      <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
-      <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
-      <button type="button" class="btn btn-primary btn-sm" id="btnDownloadExcel" onclick="downloadExcelWorkbook()">Download Excel (.xlsx)</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="openUnifiedLoginModal()">Sign In / Switch Account</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="lockGatekeeper()">Lock Portal</button>
     </div>
   </header>
 
   <div class="container">
-    <div class="role-bar">
-      <div id="rolePermissionSummary">
-        <strong>Operations Manager</strong> — Active access to MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier entry. Password required for edits/deletes; Abia alone controls passwords, downloads, and resets.
-      </div>
-      <div class="role-switch-group">
-        <button type="button" class="btn btn-primary btn-sm" onclick="openPasswordModal('Abia')">Set / Change Passwords (Abia)</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="requestWorkbookReset()">Reset Workbook Data (Abia)</button>
-      </div>
+    <div class="rate-strip" id="activeRatesStrip">
+      <span>Labour: <strong>40 UGX / Clean Kg</strong></span>
+      <span class="green-tag">Electricity: <strong>60 UGX / Clean Kg</strong></span>
+      <span>5Kg Bag: <strong>600 UGX</strong></span>
+      <span class="green-tag">10Kg Bag: <strong>680 UGX</strong></span>
+      <span>25Kg Bag: <strong>860 UGX</strong></span>
+      <span class="green-tag">50Kg Bag: <strong>1,250 UGX</strong></span>
     </div>
 
     <nav class="nav-tabs" aria-label="Tracker Sections">
@@ -504,7 +615,7 @@
       <div class="kpi-grid" id="dashboardKpis"></div>
       <div class="grid-2">
         <div class="card">
-          <h2>Executive Financial &amp; Working Capital Summary</h2>
+          <h2>Executive Financial &amp; Adjusted Batch Profit/Loss Summary</h2>
           <div class="table-wrap">
             <table>
               <thead>
@@ -559,10 +670,10 @@
       </div>
     </section>
 
-    <!-- 3. MAIZE & MILLING -->
+    <!-- 3. MAIZE & MILLING (Bags moved to Sales) -->
     <section id="tab-milling" class="tab-panel">
       <div class="card">
-        <h2>Log Maize Purchase &amp; Milling Batch (Power @ 60 UGX / Clean Kg)</h2>
+        <h2>Log Maize Purchase &amp; Milling Batch</h2>
         <form id="millingForm" onsubmit="handleMillingSubmit(event)">
           <input type="hidden" id="millEditId" value="" />
           <div class="form-grid">
@@ -601,6 +712,14 @@
               <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
+              <label for="millFlourPriceKg">Flour Selling Price / Kg (UGX)</label>
+              <input type="number" id="millFlourPriceKg" step="1" min="0" value="2600" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millBranPriceKg">Bran Selling Price / Kg (UGX)</label>
+              <input type="number" id="millBranPriceKg" step="1" min="0" value="1200" required oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
               <label for="millPaymentType">ALLAN Supply Terms</label>
               <select id="millPaymentType" onchange="updateMillingPreview()">
                 <option value="Credit Delivery" selected>On Credit (Adds to ALLAN Balance)</option>
@@ -619,7 +738,7 @@
       </div>
 
       <div class="card">
-        <h2>Maize Purchasing &amp; Milling Production Log</h2>
+        <h2>Maize Purchasing, Costs &amp; Batch Profit/Loss Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -629,14 +748,14 @@
                 <th>Supplier</th>
                 <th class="num">Raw Kg</th>
                 <th class="num">Clean Kg</th>
-                <th class="num">Clean Loss %</th>
                 <th class="num">Flour Kg</th>
                 <th class="num">Bran Kg</th>
-                <th class="num">Flour Yield %</th>
                 <th class="num">Maize Cost</th>
+                <th class="num">Labour (40/kg)</th>
                 <th class="num">Power (60/kg)</th>
-                <th class="num">Labour</th>
-                <th class="num">Est. Flour/Kg</th>
+                <th class="num">Sales-Linked Bags</th>
+                <th class="num">Batch Revenue</th>
+                <th class="num">Batch Profit / Loss</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -646,8 +765,10 @@
       </div>
     </section>
 
-    <!-- 4. SALES & RECEIVABLES (LOADED / SOLD / RETURNED) -->
+    <!-- 4. SALES & RECEIVABLES (BAG USAGE + ACTUAL CASH ON HAND) -->
     <section id="tab-sales" class="tab-panel">
+      <div class="kpi-grid" id="salesKpis"></div>
+
       <div class="card">
         <h2>Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections</h2>
         <form id="saleForm" onsubmit="handleSaleSubmit(event)">
@@ -655,7 +776,7 @@
           <div class="form-grid">
             <div class="form-group">
               <label for="saleDate">Date</label>
-              <input type="date" id="saleDate" required />
+              <input type="date" id="saleDate" required onchange="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="saleProduct">Item / Channel</label>
@@ -703,7 +824,7 @@
       </div>
 
       <div class="card">
-        <h2>Loaded, Sold &amp; Returned Log</h2>
+        <h2>Loaded, Sold, Returned &amp; Salesman Actual Cash on Hand Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -713,11 +834,13 @@
                 <th class="num">Loaded (Kg)</th>
                 <th class="num">Returned (Kg)</th>
                 <th class="num">Sold (Kg)</th>
-                <th class="num">Return %</th>
+                <th class="num">Bags Used</th>
+                <th class="num">Bag Cost</th>
                 <th class="num">Gross Sale</th>
                 <th class="num">Cash/MoMo</th>
+                <th class="num">Day's Exp.</th>
+                <th class="num">Actual Cash on Hand</th>
                 <th class="num">Credit</th>
-                <th class="num">Running Cash</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -727,7 +850,7 @@
       </div>
     </section>
 
-    <!-- 5. CREDIT LEDGER (WITH LIVE REPAYMENT REDUCTION) -->
+    <!-- 5. CREDIT LEDGER -->
     <section id="tab-credit" class="tab-panel">
       <div class="grid-2">
         <div class="card">
@@ -869,10 +992,10 @@
       </div>
     </section>
 
-    <!-- 7. PACKAGING INVENTORY -->
+    <!-- 7. PACKAGING INVENTORY (Tied to Sales Entries) -->
     <section id="tab-packaging" class="tab-panel">
       <div class="card">
-        <h2>Live Branded Packaging Stock (5Kg, 10Kg, 25Kg, 50Kg)</h2>
+        <h2>Live Branded Packaging Stock (Used in Sales Entries)</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -883,6 +1006,7 @@
                 <th class="num">Restocked</th>
                 <th class="num">Used in Sales</th>
                 <th class="num">Closing Stock</th>
+                <th class="num">Closing Stock Value</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -902,10 +1026,10 @@
             <div class="form-group">
               <label for="pkgSize">Bag Size</label>
               <select id="pkgSize" onchange="syncBagCostInput()">
-                <option value="5kg">5kg</option>
-                <option value="10kg">10kg</option>
-                <option value="25kg">25kg</option>
-                <option value="50kg">50kg</option>
+                <option value="5kg">5kg (600 UGX)</option>
+                <option value="10kg">10kg (680 UGX)</option>
+                <option value="25kg">25kg (860 UGX)</option>
+                <option value="50kg">50kg (1,250 UGX)</option>
               </select>
             </div>
             <div class="form-group">
@@ -998,19 +1122,48 @@
       </div>
     </section>
 
-    <!-- 9. CONTROL & SETTINGS -->
+    <!-- 9. CONTROL & SETTINGS (ABIA ONLY) -->
     <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>Administrator Tools &amp; Backup Controls (Abia Only)</h2>
+        <div class="admin-toolbar">
+          <span id="roleBadge" class="badge badge-blue">Active: Abia</span>
+          <span id="storageBadge" class="badge badge-green">Saved Locally</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="exportJsonBackup()">Export JSON</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
+          <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="downloadExcelWorkbook()">Download Excel (.xlsx)</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="requestWorkbookReset()">Reset Workbook Data</button>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
-          <h2>Production &amp; Valuation Rates</h2>
+          <h2>Production, Packaging &amp; Valuation Rates</h2>
           <div class="form-grid">
             <div class="form-group">
-              <label for="cfgElecRate">Processing Power Rate (UGX / Clean Kg)</label>
+              <label for="cfgElecRate">Electricity Rate (UGX / Clean Kg)</label>
               <input type="number" id="cfgElecRate" step="1" min="0" value="60" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
-              <label for="cfgLabourRate">Milling Labour Rate (UGX / Clean Kg)</label>
+              <label for="cfgLabourRate">Labour Rate (UGX / Clean Kg)</label>
               <input type="number" id="cfgLabourRate" step="1" min="0" value="40" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgBag5">5Kg Bag Cost (UGX)</label>
+              <input type="number" id="cfgBag5" step="1" min="0" value="600" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgBag10">10Kg Bag Cost (UGX)</label>
+              <input type="number" id="cfgBag10" step="1" min="0" value="680" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgBag25">25Kg Bag Cost (UGX)</label>
+              <input type="number" id="cfgBag25" step="1" min="0" value="860" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgBag50">50Kg Bag Cost (UGX)</label>
+              <input type="number" id="cfgBag50" step="1" min="0" value="1250" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
               <label for="cfgOpeningCash">Opening Cash at Hand (UGX)</label>
@@ -1021,18 +1174,41 @@
               <input type="number" id="cfgAllanOpening" step="1" value="10427210" onchange="updateRatesFromSettings()" />
             </div>
           </div>
+
+          <h3 style="font-size: 0.9rem; color: var(--brand-blue-dark); margin: 16px 0 8px; padding-top: 12px; border-top: 1px dashed var(--border);">
+            Packaging Opening Stock (Bags)
+          </h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cfgOpenPkg5">5Kg Bags Opening Stock</label>
+              <input type="number" id="cfgOpenPkg5" step="1" min="0" value="600" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgOpenPkg10">10Kg Bags Opening Stock</label>
+              <input type="number" id="cfgOpenPkg10" step="1" min="0" value="450" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgOpenPkg25">25Kg Bags Opening Stock</label>
+              <input type="number" id="cfgOpenPkg25" step="1" min="0" value="300" onchange="updateRatesFromSettings()" />
+            </div>
+            <div class="form-group">
+              <label for="cfgOpenPkg50">50Kg Bags Opening Stock</label>
+              <input type="number" id="cfgOpenPkg50" step="1" min="0" value="220" onchange="updateRatesFromSettings()" />
+            </div>
+          </div>
         </div>
 
         <div class="card">
-          <h2>Abia Security &amp; Per-User Password Control</h2>
+          <h2>Set / Change Gatekeeper &amp; User Passwords</h2>
           <div class="alert-box alert-info">
-            Only <strong>Abia</strong> can set or change passwords (for <strong>Abia</strong>, <strong>Abel</strong>, and <strong>Operations Manager</strong>), download the Excel workbook or JSON backups, or reset workbook data.
+            Each account and the Gatekeeper lock screen must have a unique password. Users sign in automatically with their own password.
           </div>
           <form onsubmit="handlePasswordChange(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label for="pwdTargetUser">Target User Account</label>
+                <label for="pwdTargetUser">Target Account / Gate</label>
                 <select id="pwdTargetUser">
+                  <option value="Gatekeeper">Gatekeeper Lock Screen</option>
                   <option value="Abia">Abia (Director)</option>
                   <option value="Abel">Abel (Director)</option>
                   <option value="Operations Manager">Operations Manager</option>
@@ -1043,12 +1219,12 @@
                 <input type="password" id="pwdCurrentAbia" required />
               </div>
               <div class="form-group">
-                <label for="pwdNewUser">New Password for Selected User</label>
+                <label for="pwdNewUser">New Password</label>
                 <input type="password" id="pwdNewUser" minlength="4" required />
               </div>
             </div>
             <div style="margin-top: 12px;">
-              <button type="submit" class="btn btn-primary">Save User Password (Abia Only)</button>
+              <button type="submit" class="btn btn-primary">Save Password</button>
             </div>
           </form>
           <div id="userPasswordStatusList" style="margin-top: 14px; font-size: 0.82rem; color: var(--muted);"></div>
@@ -1073,15 +1249,15 @@
     </section>
   </div>
 
-  <!-- PASSWORD / ROLE MODAL -->
+  <!-- UNIFIED PASSWORD / AUTH MODAL -->
   <div class="modal-backdrop" id="authModal">
     <div class="modal-box">
-      <h3 id="authModalTitle">Password Verification Required</h3>
-      <p id="authModalDesc">Enter password to continue.</p>
+      <h3 id="authModalTitle">Password Verification</h3>
+      <p id="authModalDesc">Enter your password to continue.</p>
       <form onsubmit="submitAuthModal(event)">
         <div class="form-group">
           <label for="authPasswordInput">Password</label>
-          <input type="password" id="authPasswordInput" required />
+          <input type="password" id="authPasswordInput" autocomplete="off" required />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-light" onclick="closeAuthModal()">Cancel</button>
@@ -1094,7 +1270,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r2';
+    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r4';
 
     const DEFAULT_BAG_COSTS = {
       '5kg': 600,
@@ -1104,7 +1280,9 @@
     };
 
     const BASELINE_STATE = {
+      gateUnlocked: false,
       passwords: {
+        'Gatekeeper': 'AA@2026',
         'Abia': 'Abia@2026',
         'Abel': 'Abel@2026',
         'Operations Manager': 'Mgr@2026'
@@ -1113,6 +1291,12 @@
       activeTab: 'mom',
       elecRate: 60,
       labourRate: 40,
+      bagCosts: {
+        '5kg': 600,
+        '10kg': 680,
+        '25kg': 860,
+        '50kg': 1250
+      },
       openingCash: 4850000,
       openingFlourKg: 3200,
       openingBranKg: 1450,
@@ -1139,7 +1323,10 @@
           lossKg: 283,
           priceKg: 1370,
           flourKg: 3232,
-          branKg: 2326.7
+          branKg: 2326.7,
+          flourPriceKg: 2600,
+          branPriceKg: 1200,
+          paymentType: 'Credit Delivery'
         },
         {
           id: 'mb-2',
@@ -1150,7 +1337,10 @@
           lossKg: 72.6,
           priceKg: 1300,
           flourKg: 1862,
-          branKg: 1284.5
+          branKg: 1284.5,
+          flourPriceKg: 2600,
+          branPriceKg: 1200,
+          paymentType: 'Credit Delivery'
         }
       ],
       sales: [
@@ -1261,29 +1451,24 @@
         }
       ],
       auditLogs: [
-        { time: '2026-12-15 08:00', role: 'Abia', action: 'Initialized A & A Distributors interactive tracker.' }
+        { time: '2026-12-15 08:00', role: 'Abia', action: 'Initialized tracker with sales-linked packaging and daily expenditure P&L.' }
       ]
     };
 
     let state = loadState();
     let pendingAction = null;
+    let pendingVerifyUser = null;
+    let unifiedLoginMode = false;
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026_r3');
         if (!raw) return structuredClone(BASELINE_STATE);
         const parsed = JSON.parse(raw);
         const merged = Object.assign(structuredClone(BASELINE_STATE), parsed);
-        const p = Object.assign(
-          structuredClone(BASELINE_STATE.passwords),
-          parsed.passwords || {}
-        );
-        if (!p['Abia'] || p['Abia'] === 'Abia') p['Abia'] = 'Abia@2026';
-        if (!p['Abel'] || p['Abel'] === p['Abia'] || p['Abel'] === 'Abia') p['Abel'] = 'Abel@2026';
-        if (!p['Operations Manager'] || p['Operations Manager'] === p['Abia'] || p['Operations Manager'] === p['Abel'] || p['Operations Manager'] === 'Abia') {
-          p['Operations Manager'] = 'Mgr@2026';
-        }
-        merged.passwords = p;
+        merged.passwords = Object.assign(structuredClone(BASELINE_STATE.passwords), parsed.passwords || {});
+        merged.bagCosts = Object.assign(structuredClone(DEFAULT_BAG_COSTS), parsed.bagCosts || {});
+        merged.openingPackaging = Object.assign(structuredClone(BASELINE_STATE.openingPackaging), parsed.openingPackaging || {});
         return merged;
       } catch (e) {
         return structuredClone(BASELINE_STATE);
@@ -1295,7 +1480,76 @@
       const badge = document.getElementById('storageBadge');
       if (badge) {
         badge.textContent = 'Saved Locally';
-        badge.className = 'pill ok';
+      }
+    }
+
+    function getBagRate(size) {
+      return Number((state.bagCosts && state.bagCosts[size]) ?? DEFAULT_BAG_COSTS[size] ?? 600);
+    }
+
+    function getBagSizeFromProduct(product) {
+      const p = (product || '').toLowerCase();
+      if (p.includes('5kg')) return '5kg';
+      if (p.includes('10kg')) return '10kg';
+      if (p.includes('25kg')) return '25kg';
+      if (p.includes('50kg')) return '50kg';
+      return null;
+    }
+
+    function getSaleBagCost(s) {
+      const sz = getBagSizeFromProduct(s.product);
+      if (!sz) return 0;
+      return Number(s.bagsCount || 0) * getBagRate(sz);
+    }
+
+    function getExpendituresForDate(dateStr) {
+      return state.expenditures
+        .filter(x => x.date === dateStr)
+        .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+    }
+
+    function getUserPassword(roleName) {
+      return (state.passwords && state.passwords[roleName]) || BASELINE_STATE.passwords[roleName];
+    }
+
+    function unlockGatekeeper(e) {
+      e.preventDefault();
+      const entered = document.getElementById('gatekeeperPasswordInput').value;
+      const expected = getUserPassword('Gatekeeper');
+      if (entered !== expected) {
+        alert('Incorrect access password. Please try again.');
+        return;
+      }
+      state.gateUnlocked = true;
+      document.getElementById('gatekeeperPasswordInput').value = '';
+      addAudit('Unlocked portal.');
+      saveState();
+      syncGatekeeperVisibility();
+      showToast('Portal unlocked.');
+    }
+
+    function lockGatekeeper() {
+      state.gateUnlocked = false;
+      state.activeRole = 'Operations Manager';
+      if (!canAccessTab(state.activeTab)) state.activeTab = 'mom';
+      addAudit('Locked portal.');
+      saveState();
+      renderAll();
+      syncGatekeeperVisibility();
+      showToast('Portal locked.');
+    }
+
+    function syncGatekeeperVisibility() {
+      const gateEl = document.getElementById('gatekeeperScreen');
+      if (!gateEl) return;
+      if (state.gateUnlocked) {
+        gateEl.classList.add('hidden');
+      } else {
+        gateEl.classList.remove('hidden');
+        setTimeout(() => {
+          const inp = document.getElementById('gatekeeperPasswordInput');
+          if (inp) inp.focus();
+        }, 50);
       }
     }
 
@@ -1314,7 +1568,8 @@
     }
 
     function fmtUgx(num) {
-      return 'UGX ' + Math.round(Number(num || 0)).toLocaleString('en-US');
+      const val = Math.round(Number(num || 0));
+      return (val < 0 ? '-UGX ' : 'UGX ') + Math.abs(val).toLocaleString('en-US');
     }
 
     function addAudit(action) {
@@ -1323,17 +1578,9 @@
       if (state.auditLogs.length > 100) state.auditLogs.pop();
     }
 
-    function isAbia() {
-      return state.activeRole === 'Abia';
-    }
-
-    function isAbel() {
-      return state.activeRole === 'Abel';
-    }
-
-    function isDirector() {
-      return isAbia() || isAbel();
-    }
+    function isAbia() { return state.activeRole === 'Abia'; }
+    function isAbel() { return state.activeRole === 'Abel'; }
+    function isDirector() { return isAbia() || isAbel(); }
 
     function canAccessTab(tabName) {
       if (tabName === 'settings') return isAbia();
@@ -1343,11 +1590,7 @@
 
     function switchTab(tabName) {
       if (!canAccessTab(tabName)) {
-        if (tabName === 'settings') {
-          showToast('Only Abia can access Control & Settings.');
-        } else {
-          openRoleModal('Abel');
-        }
+        openUnifiedLoginModal();
         return;
       }
       state.activeTab = tabName;
@@ -1366,35 +1609,25 @@
       if (!canAccessTab(state.activeTab)) {
         state.activeTab = 'mom';
       }
-      addAudit(`Switched active role to ${roleName}`);
+      addAudit(`Signed in as ${roleName}`);
       saveState();
       renderAll();
-      showToast(`Active role: ${roleName}`);
+      showToast('Account switched.');
     }
 
-    let pendingVerifyUser = null;
-
-    function getUserPassword(roleName) {
-      return (state.passwords && state.passwords[roleName]) || BASELINE_STATE.passwords[roleName];
-    }
-
-    function openRoleModal(targetRole) {
-      pendingVerifyUser = targetRole;
-      pendingAction = () => {
-        switchRole(targetRole);
-        if (targetRole === 'Abia' || targetRole === 'Abel') {
-          switchTab('dashboard');
-        }
-      };
-      const label = targetRole === 'Operations Manager' ? 'Operations Manager' : `${targetRole} (Director)`;
-      document.getElementById('authModalTitle').textContent = `${label} Password`;
-      document.getElementById('authModalDesc').textContent = `Enter ${label} password to switch to this account.`;
+    function openUnifiedLoginModal() {
+      unifiedLoginMode = true;
+      pendingVerifyUser = null;
+      pendingAction = null;
+      document.getElementById('authModalTitle').textContent = 'Sign In / Switch Account';
+      document.getElementById('authModalDesc').textContent = 'Enter your personal password to access your account.';
       document.getElementById('authPasswordInput').value = '';
       document.getElementById('authModal').classList.add('open');
       setTimeout(() => document.getElementById('authPasswordInput').focus(), 50);
     }
 
     function requirePassword(title, desc, callback, verifyUser = null) {
+      unifiedLoginMode = false;
       pendingVerifyUser = verifyUser || state.activeRole;
       pendingAction = callback;
       document.getElementById('authModalTitle').textContent = title;
@@ -1407,15 +1640,32 @@
     function closeAuthModal() {
       pendingAction = null;
       pendingVerifyUser = null;
+      unifiedLoginMode = false;
       document.getElementById('authModal').classList.remove('open');
     }
 
     function submitAuthModal(e) {
       e.preventDefault();
       const entered = document.getElementById('authPasswordInput').value;
+
+      if (unifiedLoginMode) {
+        const accountRoles = ['Abia', 'Abel', 'Operations Manager'];
+        const matched = accountRoles.find(r => getUserPassword(r) === entered);
+        if (!matched) {
+          alert('Invalid password. Please try again.');
+          return;
+        }
+        closeAuthModal();
+        switchRole(matched);
+        if (matched === 'Abia' || matched === 'Abel') {
+          switchTab('dashboard');
+        }
+        return;
+      }
+
       const expected = getUserPassword(pendingVerifyUser || state.activeRole);
       if (entered !== expected) {
-        alert(`Incorrect password for ${pendingVerifyUser || state.activeRole}.`);
+        alert('Incorrect password.');
         return;
       }
       const cb = pendingAction;
@@ -1423,52 +1673,40 @@
       if (typeof cb === 'function') cb();
     }
 
-    function openPasswordModal() {
-      if (!isAbia()) {
-        requirePassword('Abia Password Verification', 'Only Abia can set or change passwords.', () => {
-          switchRole('Abia');
-          switchTab('settings');
-        }, 'Abia');
-        return;
-      }
-      switchTab('settings');
-    }
-
     function handlePasswordChange(e) {
       e.preventDefault();
-      if (!isAbia()) {
-        alert('Only Abia can change passwords.');
-        return;
-      }
+      if (!isAbia()) return;
       const targetUser = document.getElementById('pwdTargetUser').value;
       const cur = document.getElementById('pwdCurrentAbia').value;
       const nxt = document.getElementById('pwdNewUser').value.trim();
       if (cur !== getUserPassword('Abia')) {
-        alert('Abia current password is incorrect.');
+        alert('Current password is incorrect.');
         return;
       }
       for (const [role, existingPwd] of Object.entries(state.passwords)) {
         if (role !== targetUser && existingPwd === nxt) {
-          alert(`Each user must have a unique password. "${nxt}" is already assigned to ${role}.`);
+          alert('Each account and the Gatekeeper must have a unique password.');
           return;
         }
       }
       state.passwords[targetUser] = nxt;
       document.getElementById('pwdCurrentAbia').value = '';
       document.getElementById('pwdNewUser').value = '';
-      addAudit(`Updated unique password for ${targetUser}.`);
+      addAudit(`Updated password for ${targetUser}.`);
       saveState();
       renderAll();
-      showToast(`Unique password updated for ${targetUser}.`);
+      showToast(`Password updated for ${targetUser}.`);
     }
 
     function requestWorkbookReset() {
+      if (!isAbia()) return;
       requirePassword(
-        'Reset Workbook Data (Abia Only)',
-        'Enter Abia password to reset all entries back to baseline.',
+        'Confirm Reset',
+        'Enter your password to reset all entries back to baseline.',
         () => {
           const fresh = structuredClone(BASELINE_STATE);
           fresh.passwords = structuredClone(state.passwords);
+          fresh.gateUnlocked = true;
           fresh.activeRole = 'Abia';
           fresh.activeTab = state.activeTab;
           state = fresh;
@@ -1485,32 +1723,52 @@
       const rawKg = Number(b.rawKg || 0);
       const lossKg = Number(b.lossKg || 0);
       const cleanKg = Math.max(0, rawKg - lossKg);
-      const cleanLossPct = rawKg > 0 ? lossKg / rawKg : 0;
       const flourKg = Number(b.flourKg || 0);
       const branKg = Number(b.branKg || 0);
-      const yieldPct = cleanKg > 0 ? flourKg / cleanKg : 0;
+
       const maizeCost = rawKg * Number(b.priceKg || 0);
-      const powerCost = cleanKg * Number(state.elecRate || 60);
-      const labourCost = cleanKg * Number(state.labourRate || 40);
-      const branCredit = branKg * 1200;
-      const estFlourCostPerKg = flourKg > 0 ? Math.max(0, (maizeCost + powerCost + labourCost - branCredit) / flourKg) : 0;
-      return { cleanKg, cleanLossPct, yieldPct, maizeCost, powerCost, labourCost, estFlourCostPerKg };
+      const labourCost = cleanKg * Number(state.labourRate ?? 40);
+      const powerCost = cleanKg * Number(state.elecRate ?? 60);
+
+      const totalBatchCost = maizeCost + labourCost + powerCost;
+      const flourPriceKg = Number(b.flourPriceKg ?? 2600);
+      const branPriceKg = Number(b.branPriceKg ?? 1200);
+      const batchRevenue = (flourKg * flourPriceKg) + (branKg * branPriceKg);
+      const batchProfitLoss = batchRevenue - totalBatchCost;
+
+      return {
+        cleanKg,
+        maizeCost,
+        labourCost,
+        powerCost,
+        totalBatchCost,
+        batchRevenue,
+        batchProfitLoss
+      };
     }
 
     function updateMillingPreview() {
-      const rawKg = Number(document.getElementById('millRawKg').value || 0);
-      const lossKg = Number(document.getElementById('millLossKg').value || 0);
-      const priceKg = Number(document.getElementById('millPriceKg').value || 0);
-      const flourKg = Number(document.getElementById('millFlourKg').value || 0);
-      const branKg = Number(document.getElementById('millBranKg').value || 0);
-      const c = calcBatch({ rawKg, lossKg, priceKg, flourKg, branKg });
+      const c = calcBatch({
+        rawKg: Number(document.getElementById('millRawKg').value || 0),
+        lossKg: Number(document.getElementById('millLossKg').value || 0),
+        priceKg: Number(document.getElementById('millPriceKg').value || 0),
+        flourKg: Number(document.getElementById('millFlourKg').value || 0),
+        branKg: Number(document.getElementById('millBranKg').value || 0),
+        flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 0),
+        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 0)
+      });
+
+      const pnlClass = c.batchProfitLoss >= 0 ? 'pnl-pos' : 'pnl-neg';
+      const pnlLabel = c.batchProfitLoss >= 0 ? 'Batch Gross P&L' : 'Batch Gross Loss';
+
       document.getElementById('millingPreview').innerHTML = `
         <span>Clean Maize: <strong>${fmt(c.cleanKg)} Kg</strong></span>
-        <span>Cleaning Loss: <strong>${(c.cleanLossPct * 100).toFixed(1)}%</strong></span>
-        <span>Flour Yield: <strong>${(c.yieldPct * 100).toFixed(1)}%</strong></span>
-        <span>Power (@ ${fmt(state.elecRate)}/kg): <strong>${fmtUgx(c.powerCost)}</strong></span>
         <span>Labour (@ ${fmt(state.labourRate)}/kg): <strong>${fmtUgx(c.labourCost)}</strong></span>
-        <span>Est. Flour Cost/Kg: <strong>${fmtUgx(c.estFlourCostPerKg)}</strong></span>
+        <span>Electricity (@ ${fmt(state.elecRate)}/kg): <strong>${fmtUgx(c.powerCost)}</strong></span>
+        <span>Total Milling Cost: <strong>${fmtUgx(c.totalBatchCost)}</strong></span>
+        <span>Batch Revenue: <strong>${fmtUgx(c.batchRevenue)}</strong></span>
+        <span>${pnlLabel}: <strong class="${pnlClass}">${fmtUgx(c.batchProfitLoss)}</strong></span>
+        <span><small style="color:var(--muted)">*Packaging bags &amp; daily expenses are deducted in Sales &amp; Adjusted P&amp;L.</small></span>
       `;
     }
 
@@ -1552,6 +1810,8 @@
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
         branKg: Number(document.getElementById('millBranKg').value || 0),
+        flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 2600),
+        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 1200),
         paymentType: document.getElementById('millPaymentType').value || 'Credit Delivery'
       };
 
@@ -1560,20 +1820,20 @@
           const idx = state.millingBatches.findIndex(x => x.id === editId);
           if (idx >= 0) state.millingBatches[idx] = entry;
           syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Edited milling batch ${entry.batchId} & synced ALLAN ledger`);
+          addAudit(`Edited milling batch ${entry.batchId}`);
         } else {
           state.millingBatches.unshift(entry);
           syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Added milling batch ${entry.batchId} (${fmt(entry.rawKg)} kg raw) & updated ALLAN ledger`);
+          addAudit(`Added milling batch ${entry.batchId}`);
         }
         saveState();
         resetMillingForm();
         renderAll();
-        showToast('Milling batch saved & ALLAN Supplier Ledger updated.');
+        showToast('Milling batch saved.');
       };
 
       if (editId) {
-        requirePassword('Verify Edit', 'Enter password to edit milling batch.', saveFn);
+        requirePassword('Verify Edit', 'Enter your password to edit this milling batch.', saveFn);
       } else {
         saveFn();
       }
@@ -1582,7 +1842,7 @@
     function editMillingBatch(id) {
       const item = state.millingBatches.find(x => x.id === id);
       if (!item) return;
-      requirePassword('Verify Edit', 'Enter password to edit this milling batch.', () => {
+      requirePassword('Verify Edit', 'Enter your password to edit this milling batch.', () => {
         document.getElementById('millEditId').value = item.id;
         document.getElementById('millBatchId').value = item.batchId;
         document.getElementById('millDate').value = item.date;
@@ -1591,6 +1851,8 @@
         document.getElementById('millPriceKg').value = item.priceKg;
         document.getElementById('millFlourKg').value = item.flourKg;
         document.getElementById('millBranKg').value = item.branKg;
+        document.getElementById('millFlourPriceKg').value = item.flourPriceKg ?? 2600;
+        document.getElementById('millBranPriceKg').value = item.branPriceKg ?? 1200;
         document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
         document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
         updateMillingPreview();
@@ -1599,13 +1861,13 @@
     }
 
     function deleteMillingBatch(id) {
-      requirePassword('Verify Delete', 'Enter password to delete this milling batch.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this milling batch.', () => {
         state.millingBatches = state.millingBatches.filter(x => x.id !== id);
         state.supplierTxns = state.supplierTxns.filter(t => t.id !== ('sup-' + id) && t.batchRefId !== id);
-        addAudit('Deleted a milling batch & removed linked ALLAN entry.');
+        addAudit('Deleted a milling batch.');
         saveState();
         renderAll();
-        showToast('Batch & linked supplier entry deleted.');
+        showToast('Batch deleted.');
       });
     }
 
@@ -1618,6 +1880,8 @@
       document.getElementById('millPriceKg').value = '1350';
       document.getElementById('millFlourKg').value = '560';
       document.getElementById('millBranKg').value = '360';
+      document.getElementById('millFlourPriceKg').value = '2600';
+      document.getElementById('millBranPriceKg').value = '1200';
       document.getElementById('millSubmitBtn').textContent = 'Save Milling Batch';
       updateMillingPreview();
     }
@@ -1630,21 +1894,30 @@
       const grossSale = soldKg * Number(s.pricePerKg || 0);
       const cashCollected = Number(s.cashCollected || 0);
       const creditAmount = Math.max(0, grossSale - cashCollected);
-      return { loadedKg, returnedKg, soldKg, returnPct, grossSale, cashCollected, creditAmount };
+      const bagCost = getSaleBagCost(s);
+      return { loadedKg, returnedKg, soldKg, returnPct, grossSale, cashCollected, creditAmount, bagCost };
     }
 
     function updateSalePreview() {
+      const dateStr = document.getElementById('saleDate').value;
+      const product = document.getElementById('saleProduct').value;
       const loadedKg = Number(document.getElementById('saleLoadedKg').value || 0);
       const returnedKg = Number(document.getElementById('saleReturnedKg').value || 0);
+      const bagsCount = Number(document.getElementById('saleBagsCount').value || 0);
       const pricePerKg = Number(document.getElementById('salePricePerKg').value || 0);
       const cashCollected = Number(document.getElementById('saleCashCollected').value || 0);
-      const c = calcSale({ loadedKg, returnedKg, pricePerKg, cashCollected });
+
+      const c = calcSale({ product, loadedKg, returnedKg, bagsCount, pricePerKg, cashCollected });
+      const dayExp = getExpendituresForDate(dateStr);
+      const netCashToday = c.cashCollected - dayExp;
+
       document.getElementById('salePreview').innerHTML = `
-        <span>Loaded: <strong>${fmt(c.loadedKg)} Kg</strong></span>
-        <span>Returned: <strong>${fmt(c.returnedKg)} Kg</strong> (${(c.returnPct * 100).toFixed(1)}%)</span>
-        <span>Sold (Net): <strong>${fmt(c.soldKg)} Kg</strong></span>
+        <span>Sold: <strong>${fmt(c.soldKg)} Kg</strong></span>
+        <span>Bag Cost: <strong>${fmtUgx(c.bagCost)}</strong></span>
         <span>Gross Sale: <strong>${fmtUgx(c.grossSale)}</strong></span>
         <span>Cash/MoMo: <strong>${fmtUgx(c.cashCollected)}</strong></span>
+        <span>Day's Exp. (${dateStr || 'selected'}): <strong>${fmtUgx(dayExp)}</strong></span>
+        <span>Net Cash (After Exp.): <strong class="${netCashToday >= 0 ? 'pnl-pos' : 'pnl-neg'}">${fmtUgx(netCashToday)}</strong></span>
         <span>Credit: <strong>${fmtUgx(c.creditAmount)}</strong></span>
       `;
     }
@@ -1671,8 +1944,7 @@
           addAudit(`Updated sales entry (${entry.product})`);
         } else {
           state.sales.unshift(entry);
-          const cs = calcSale(entry);
-          addAudit(`Recorded sale ${entry.product}: Loaded ${fmt(cs.loadedKg)}kg, Returned ${fmt(cs.returnedKg)}kg, Sold ${fmt(cs.soldKg)}kg`);
+          addAudit(`Recorded sale ${entry.product} (${entry.bagsCount} bags)`);
         }
         saveState();
         resetSaleForm();
@@ -1681,7 +1953,7 @@
       };
 
       if (editId) {
-        requirePassword('Verify Edit', 'Enter password to edit this sales record.', saveFn);
+        requirePassword('Verify Edit', 'Enter your password to edit this sales record.', saveFn);
       } else {
         saveFn();
       }
@@ -1690,7 +1962,7 @@
     function editSaleEntry(id) {
       const s = state.sales.find(x => x.id === id);
       if (!s) return;
-      requirePassword('Verify Edit', 'Enter password to edit this sales record.', () => {
+      requirePassword('Verify Edit', 'Enter your password to edit this sales record.', () => {
         document.getElementById('saleEditId').value = s.id;
         document.getElementById('saleDate').value = s.date;
         document.getElementById('saleProduct').value = s.product;
@@ -1707,7 +1979,7 @@
     }
 
     function deleteSaleEntry(id) {
-      requirePassword('Verify Delete', 'Enter password to delete this sales record.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this sales record.', () => {
         state.sales = state.sales.filter(x => x.id !== id);
         addAudit('Deleted a sales record.');
         saveState();
@@ -1797,7 +2069,7 @@
     }
 
     function deleteCreditEntry(id) {
-      requirePassword('Verify Delete', 'Enter password to delete this credit record.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this credit record.', () => {
         state.credits = state.credits.filter(c => c.id !== id);
         state.repayments = state.repayments.filter(r => r.creditId !== id);
         addAudit('Deleted a credit record.');
@@ -1826,7 +2098,7 @@
     }
 
     function deleteOpexEntry(id) {
-      requirePassword('Verify Delete', 'Enter password to delete this expenditure.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this expenditure.', () => {
         state.expenditures = state.expenditures.filter(x => x.id !== id);
         addAudit('Deleted an expenditure record.');
         saveState();
@@ -1837,7 +2109,7 @@
 
     function syncBagCostInput() {
       const sz = document.getElementById('pkgSize').value;
-      document.getElementById('pkgUnitCost').value = DEFAULT_BAG_COSTS[sz] || 600;
+      document.getElementById('pkgUnitCost').value = getBagRate(sz);
     }
 
     function handlePkgRestockSubmit(e) {
@@ -1847,7 +2119,7 @@
         date: document.getElementById('pkgDate').value,
         size: document.getElementById('pkgSize').value,
         qty: Number(document.getElementById('pkgQty').value || 0),
-        unitCost: Number(document.getElementById('pkgUnitCost').value || 600),
+        unitCost: Number(document.getElementById('pkgUnitCost').value || getBagRate(document.getElementById('pkgSize').value)),
         note: document.getElementById('pkgNote').value.trim()
       };
       state.packagingRestocks.unshift(entry);
@@ -1889,7 +2161,7 @@
     }
 
     function deleteSupplierTxn(id) {
-      requirePassword('Verify Delete', 'Enter password to delete this ALLAN ledger entry.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this ALLAN ledger entry.', () => {
         state.supplierTxns = state.supplierTxns.filter(x => x.id !== id);
         addAudit('Deleted an ALLAN supplier entry.');
         saveState();
@@ -1899,36 +2171,34 @@
     }
 
     function updateRatesFromSettings() {
-      if (!isAbia()) {
-        alert('Only Abia can update system settings.');
-        renderAll();
-        return;
-      }
-      state.elecRate = Math.max(0, Number(document.getElementById('cfgElecRate').value || 60));
-      state.labourRate = Math.max(0, Number(document.getElementById('cfgLabourRate').value || 40));
+      if (!isAbia()) return;
+      state.elecRate = Math.max(0, Number(document.getElementById('cfgElecRate').value ?? 60));
+      state.labourRate = Math.max(0, Number(document.getElementById('cfgLabourRate').value ?? 40));
+      state.bagCosts = {
+        '5kg': Math.max(0, Number(document.getElementById('cfgBag5').value ?? 600)),
+        '10kg': Math.max(0, Number(document.getElementById('cfgBag10').value ?? 680)),
+        '25kg': Math.max(0, Number(document.getElementById('cfgBag25').value ?? 860)),
+        '50kg': Math.max(0, Number(document.getElementById('cfgBag50').value ?? 1250))
+      };
+      state.openingPackaging = {
+        '5kg': Math.max(0, Math.round(Number(document.getElementById('cfgOpenPkg5').value ?? 0))),
+        '10kg': Math.max(0, Math.round(Number(document.getElementById('cfgOpenPkg10').value ?? 0))),
+        '25kg': Math.max(0, Math.round(Number(document.getElementById('cfgOpenPkg25').value ?? 0))),
+        '50kg': Math.max(0, Math.round(Number(document.getElementById('cfgOpenPkg50').value ?? 0)))
+      };
       state.openingCash = Number(document.getElementById('cfgOpeningCash').value || 0);
       state.allanOpeningBalance = Number(document.getElementById('cfgAllanOpening').value || 0);
-      addAudit('Updated production rates and opening balances.');
+      addAudit('Updated system rates, opening packaging stock, and opening balances.');
       saveState();
       renderAll();
-      showToast('Settings updated.');
+      showToast('Rates & opening stock updated.');
     }
 
     function exportJsonBackup() {
-      if (!isAbia()) {
-        requirePassword('Abia Export Verification', 'Only Abia can download workbook backups.', () => {
-          switchRole('Abia');
-          runJsonExport();
-        }, 'Abia');
-        return;
-      }
-      runJsonExport();
-    }
-
-    function runJsonExport() {
+      if (!isAbia()) return;
       const payload = structuredClone(state);
       delete payload.passwords;
-      addAudit('Exported JSON workbook backup.');
+      addAudit('Exported JSON backup.');
       saveState();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1941,6 +2211,7 @@
     }
 
     function importJsonBackup(event) {
+      if (!isAbia()) return;
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1961,9 +2232,11 @@
           state.supplierTxns = mergeList(state.supplierTxns, incoming.supplierTxns);
           if (typeof incoming.elecRate === 'number') state.elecRate = incoming.elecRate;
           if (typeof incoming.labourRate === 'number') state.labourRate = incoming.labourRate;
+          if (incoming.bagCosts) state.bagCosts = Object.assign(state.bagCosts, incoming.bagCosts);
+          if (incoming.openingPackaging) state.openingPackaging = Object.assign(state.openingPackaging, incoming.openingPackaging);
           if (typeof incoming.openingCash === 'number') state.openingCash = incoming.openingCash;
           if (typeof incoming.allanOpeningBalance === 'number') state.allanOpeningBalance = incoming.allanOpeningBalance;
-          addAudit(`Imported & merged JSON from ${file.name}`);
+          addAudit(`Imported JSON from ${file.name}`);
           saveState();
           renderAll();
           showToast('JSON data merged.');
@@ -1994,38 +2267,27 @@
     }
 
     function downloadExcelWorkbook() {
-      if (!isAbia()) {
-        requirePassword('Abia Excel Download', 'Only Abia can download the Excel workbook.', () => {
-          switchRole('Abia');
-          generateExcelFile();
-        }, 'Abia');
-        return;
-      }
-      generateExcelFile();
-    }
-
-    function generateExcelFile() {
+      if (!isAbia()) return;
       const totals = computeTotals();
       const fname = `A_and_A_Distributors_Tracker_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
       if (typeof XLSX !== 'undefined') {
         const wb = XLSX.utils.book_new();
-
         const dashRows = [
           ['A & A Distributors — Executive Summary'],
           ['Generated On', new Date().toISOString().slice(0, 19)],
-          ['Active Role', state.activeRole],
           [],
           ['Metric', 'Value'],
-          ['Gross Sales Revenue (UGX)', totals.grossSales],
-          ['Cash / MoMo Collected (UGX)', totals.cashCollected],
-          ['Open Customer Credit Balance (UGX)', totals.openCreditBalance],
-          ['Loaded Stock (Kg)', totals.totalLoadedKg],
-          ['Returned Stock (Kg)', totals.totalReturnedKg],
-          ['Net Sold Stock (Kg)', totals.totalSoldKg],
-          ['Processing Power Cost @ ' + state.elecRate + '/kg (UGX)', totals.totalPowerCost],
-          ['Total Operating Expenses (UGX)', totals.totalOpex],
-          ['ALLAN Balance Due (UGX)', totals.allanBalanceDue]
+          ['Adjusted Batch Profit / Loss (After Bags & OpEx) (UGX)', Math.round(totals.adjustedBatchProfitLoss)],
+          ['Total Batch Revenue (UGX)', Math.round(totals.totalBatchRevenue)],
+          ['Total Milling Cost (Maize + Labour + Power) (UGX)', Math.round(totals.totalBatchCost)],
+          ['Sales-Linked Packaging Cost (UGX)', Math.round(totals.totalSalesPkgCost)],
+          ['Total Operating Expenses (UGX)', Math.round(totals.totalOpex)],
+          ['Gross Sales Revenue (UGX)', Math.round(totals.grossSales)],
+          ['Sales Cash + Repayments (UGX)', Math.round(totals.cashCollected)],
+          ['Actual Cash on Hand (UGX)', Math.round(totals.liveCashDrawer)],
+          ['Open Customer Credit Balance (UGX)', Math.round(totals.openCreditBalance)],
+          ['ALLAN Balance Due (UGX)', Math.round(totals.allanBalanceDue)]
         ];
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dashRows), 'Executive Summary');
 
@@ -2036,15 +2298,12 @@
             Date: b.date,
             Supplier: 'ALLAN',
             Raw_Kg: b.rawKg,
-            Cleaning_Loss_Kg: b.lossKg,
             Clean_Kg: c.cleanKg,
-            Buying_Price_Kg: b.priceKg,
-            Maize_Cost_UGX: c.maizeCost,
-            Flour_Kg: b.flourKg,
-            Bran_Kg: b.branKg,
-            Power_Cost_60_UGX: c.powerCost,
-            Labour_Cost_UGX: c.labourCost,
-            Est_Flour_Cost_Per_Kg: Math.round(c.estFlourCostPerKg)
+            Maize_Cost_UGX: Math.round(c.maizeCost),
+            Labour_Cost_UGX: Math.round(c.labourCost),
+            Electricity_Cost_UGX: Math.round(c.powerCost),
+            Batch_Revenue_UGX: Math.round(c.batchRevenue),
+            Gross_Batch_PnL_UGX: Math.round(c.batchProfitLoss)
           };
         });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millRows), 'Maize & Milling');
@@ -2058,26 +2317,15 @@
             Loaded_Kg: c.loadedKg,
             Returned_Kg: c.returnedKg,
             Sold_Kg: c.soldKg,
-            Price_Per_Kg: s.pricePerKg,
-            Gross_Sale_UGX: c.grossSale,
-            Cash_MoMo_UGX: c.cashCollected,
-            Credit_UGX: c.creditAmount
+            Bags_Used: s.bagsCount || 0,
+            Bag_Cost_UGX: Math.round(c.bagCost),
+            Gross_Sale_UGX: Math.round(c.grossSale),
+            Cash_MoMo_UGX: Math.round(c.cashCollected),
+            Days_Expenditures_UGX: Math.round(getExpendituresForDate(s.date)),
+            Credit_UGX: Math.round(c.creditAmount)
           };
         });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), 'Sales & Returns');
-
-        const creditRows = state.credits.map(cr => {
-          const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((s, r) => s + Number(r.amount || 0), 0);
-          return {
-            Date: cr.date,
-            Customer: cr.customer,
-            Due_Date: cr.dueDate,
-            Credit_Issued_UGX: cr.amount,
-            Paid_UGX: paid,
-            Remaining_Credit_UGX: Math.max(0, Number(cr.amount || 0) - paid)
-          };
-        });
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(creditRows), 'Credit Ledger');
 
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenditures), 'Expenditures');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.packagingRestocks), 'Packaging');
@@ -2100,6 +2348,9 @@
       let totalMaizeCost = 0;
       let totalPowerCost = 0;
       let totalLabourCost = 0;
+      let totalBatchCost = 0;
+      let totalBatchRevenue = 0;
+      let grossBatchProfitLoss = 0;
 
       state.millingBatches.forEach(b => {
         const c = calcBatch(b);
@@ -2110,6 +2361,9 @@
         totalMaizeCost += c.maizeCost;
         totalPowerCost += c.powerCost;
         totalLabourCost += c.labourCost;
+        totalBatchCost += c.totalBatchCost;
+        totalBatchRevenue += c.batchRevenue;
+        grossBatchProfitLoss += c.batchProfitLoss;
       });
 
       let totalLoadedKg = 0;
@@ -2118,6 +2372,7 @@
       let grossSales = 0;
       let salesCashCollected = 0;
       let salesCreditIssued = 0;
+      let totalSalesPkgCost = 0;
 
       state.sales.forEach(s => {
         const c = calcSale(s);
@@ -2127,13 +2382,16 @@
         grossSales += c.grossSale;
         salesCashCollected += c.cashCollected;
         salesCreditIssued += c.creditAmount;
+        totalSalesPkgCost += c.bagCost;
       });
 
       const totalCreditIssued = state.credits.reduce((s, c) => s + Number(c.amount || 0), 0);
       const totalRepayments = state.repayments.reduce((s, r) => s + Number(r.amount || 0), 0);
       const openCreditBalance = Math.max(0, totalCreditIssued - totalRepayments);
-
       const totalOpex = state.expenditures.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      // Adjusted Batch Profit/Loss deducts sales-linked packaging and daily route/opex expenditures
+      const adjustedBatchProfitLoss = grossBatchProfitLoss - totalSalesPkgCost - totalOpex;
 
       let allanBalanceDue = Number(state.allanOpeningBalance || 0);
       state.supplierTxns.forEach(t => {
@@ -2142,88 +2400,85 @@
 
       const cashCollected = salesCashCollected + totalRepayments;
       const liveCashDrawer = Number(state.openingCash || 0) + cashCollected - totalOpex;
-      const netOperatingMargin = grossSales - (totalMaizeCost + totalPowerCost + totalLabourCost + totalOpex);
 
       return {
-        totalRawKg,
-        totalCleanKg,
-        totalFlourKg,
-        totalBranKg,
-        totalMaizeCost,
-        totalPowerCost,
-        totalLabourCost,
-        totalLoadedKg,
-        totalReturnedKg,
-        totalSoldKg,
-        grossSales,
-        cashCollected,
-        salesCreditIssued,
-        totalCreditIssued,
-        totalRepayments,
-        openCreditBalance,
-        totalOpex,
-        allanBalanceDue,
-        liveCashDrawer,
-        netOperatingMargin
+        totalRawKg, totalCleanKg, totalFlourKg, totalBranKg,
+        totalMaizeCost, totalPowerCost, totalLabourCost, totalBatchCost,
+        totalBatchRevenue, grossBatchProfitLoss, totalSalesPkgCost,
+        adjustedBatchProfitLoss, totalLoadedKg, totalReturnedKg, totalSoldKg,
+        grossSales, salesCashCollected, cashCollected, salesCreditIssued,
+        totalCreditIssued, totalRepayments, openCreditBalance, totalOpex,
+        allanBalanceDue, liveCashDrawer
       };
     }
 
     function renderAll() {
+      syncGatekeeperVisibility();
       const t = computeTotals();
 
-      // Role badge & permissions
-      document.getElementById('roleBadge').textContent = `Active: ${state.activeRole}`;
-      const permEl = document.getElementById('rolePermissionSummary');
-      if (isAbia()) {
-        permEl.innerHTML = '<strong>Abia (Director)</strong> — Full access across all tabs, passwords, Excel/JSON downloads, and workbook reset.';
-      } else if (isAbel()) {
-        permEl.innerHTML = '<strong>Abel (Director)</strong> — Access to Executive Dashboard, MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier Ledger.';
-      } else {
-        permEl.innerHTML = '<strong>Operations Manager</strong> — Active access to MoM &amp; MTD Analytics, Milling, Sales &amp; Returns, Credit Ledger, Expenditures, Packaging, and ALLAN Supplier entry.';
-      }
+      document.getElementById('activeRatesStrip').innerHTML = `
+        <span>Labour: <strong>${fmt(state.labourRate)} UGX / Clean Kg</strong></span>
+        <span class="green-tag">Electricity: <strong>${fmt(state.elecRate)} UGX / Clean Kg</strong></span>
+        <span>5Kg Bag: <strong>${fmt(getBagRate('5kg'))} UGX</strong></span>
+        <span class="green-tag">10Kg Bag: <strong>${fmt(getBagRate('10kg'))} UGX</strong></span>
+        <span>25Kg Bag: <strong>${fmt(getBagRate('25kg'))} UGX</strong></span>
+        <span class="green-tag">50Kg Bag: <strong>${fmt(getBagRate('50kg'))} UGX</strong></span>
+      `;
+
+      const rb = document.getElementById('roleBadge');
+      if (rb) rb.textContent = `Active: ${state.activeRole}`;
 
       document.getElementById('nav-dashboard').style.display = isDirector() ? '' : 'none';
       document.getElementById('nav-settings').style.display = isAbia() ? '' : 'none';
 
-      // Dashboard KPIs & tables
+      const pnlCardClass = t.adjustedBatchProfitLoss >= 0 ? 'green' : 'red';
+      const pnlValClass = t.adjustedBatchProfitLoss >= 0 ? 'profit' : 'loss';
+
+      // Executive Dashboard
       document.getElementById('dashboardKpis').innerHTML = `
+        <div class="kpi-card ${pnlCardClass}">
+          <div class="label">Adjusted Batch Profit / Loss</div>
+          <div class="value ${pnlValClass}">${fmtUgx(t.adjustedBatchProfitLoss)}</div>
+          <div class="sub">After bags (${fmtUgx(t.totalSalesPkgCost)}) &amp; OpEx (${fmtUgx(t.totalOpex)})</div>
+        </div>
         <div class="kpi-card green">
           <div class="label">Gross Sales Revenue</div>
           <div class="value">${fmtUgx(t.grossSales)}</div>
           <div class="sub">Sold: ${fmt(t.totalSoldKg)} Kg (Ret: ${fmt(t.totalReturnedKg)} Kg)</div>
         </div>
         <div class="kpi-card">
-          <div class="label">Processing Power (@ ${fmt(state.elecRate)}/kg)</div>
-          <div class="value">${fmtUgx(t.totalPowerCost)}</div>
-          <div class="sub">On ${fmt(t.totalCleanKg)} Kg cleaned maize</div>
-        </div>
-        <div class="kpi-card amber">
-          <div class="label">Open Customer Credit</div>
-          <div class="value">${fmtUgx(t.openCreditBalance)}</div>
-          <div class="sub">Repaid: ${fmtUgx(t.totalRepayments)}</div>
+          <div class="label">Actual Cash on Hand</div>
+          <div class="value">${fmtUgx(t.liveCashDrawer)}</div>
+          <div class="sub">Collected ${fmtUgx(t.cashCollected)} − Exp ${fmtUgx(t.totalOpex)}</div>
         </div>
         <div class="kpi-card red">
           <div class="label">ALLAN Balance Due</div>
           <div class="value">${fmtUgx(t.allanBalanceDue)}</div>
-          <div class="sub">Opening: ${fmtUgx(state.allanOpeningBalance)}</div>
+          <div class="sub">Open Credit: ${fmtUgx(t.openCreditBalance)}</div>
         </div>
       `;
 
       document.getElementById('execSummaryBody').innerHTML = `
+        <tr>
+          <td><strong>Adjusted Batch Profit / Loss</strong></td>
+          <td>Batch revenue minus maize, labour, power, sales bags &amp; daily expenses</td>
+          <td class="num"><span class="${t.adjustedBatchProfitLoss >= 0 ? 'profit-text' : 'loss-text'}">${fmtUgx(t.adjustedBatchProfitLoss)}</span></td>
+        </tr>
+        <tr><td>Total Batch Revenue</td><td>Flour + bran value across all batches</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
+        <tr><td>Milling Cost</td><td>Maize + ${fmt(state.labourRate)}/kg labour + ${fmt(state.elecRate)}/kg power</td><td class="num">${fmtUgx(t.totalBatchCost)}</td></tr>
+        <tr><td>Sales-Linked Packaging Cost</td><td>5kg/10kg/25kg/50kg bags used in sales</td><td class="num">${fmtUgx(t.totalSalesPkgCost)}</td></tr>
+        <tr><td>Daily Operational Expenditures</td><td>Fuel, food, allowances &amp; route costs</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
         <tr><td>Gross Sales Revenue</td><td>Net sold weight × unit price</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
-        <tr><td>Cash &amp; MoMo Collected</td><td>Sales cash + credit repayments</td><td class="num">${fmtUgx(t.cashCollected)}</td></tr>
         <tr><td>Remaining Customer Credit</td><td>Issued minus repayments</td><td class="num">${fmtUgx(t.openCreditBalance)}</td></tr>
-        <tr><td>Processing Power Cost</td><td>${fmt(state.elecRate)} UGX × clean Kg</td><td class="num">${fmtUgx(t.totalPowerCost)}</td></tr>
-        <tr><td>Daily Operational Expenses</td><td>Logged OPEX entries</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
         <tr><td><strong>ALLAN Supplier Balance</strong></td><td>Opening + credit supply − paid</td><td class="num"><strong>${fmtUgx(t.allanBalanceDue)}</strong></td></tr>
       `;
 
       document.getElementById('execOpsBody').innerHTML = `
         <tr><td>Raw Maize Processed</td><td>${state.millingBatches.length} batch(es)</td><td class="num">${fmt(t.totalRawKg)} Kg</td></tr>
         <tr><td>Cleaned Maize</td><td>After cleaning loss</td><td class="num">${fmt(t.totalCleanKg)} Kg</td></tr>
-        <tr><td>Loaded Qty</td><td>Dispatched for sales</td><td class="num">${fmt(t.totalLoadedKg)} Kg</td></tr>
-        <tr><td>Returned Qty</td><td>Returned unsold stock</td><td class="num">${fmt(t.totalReturnedKg)} Kg</td></tr>
-        <tr><td>Net Sold Qty</td><td>Loaded minus returned</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
+        <tr><td>Flour Produced</td><td>Milled flour output</td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
+        <tr><td>Bran Produced</td><td>Milled bran output</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
+        <tr><td>Loaded / Returned / Sold</td><td>${fmt(t.totalLoadedKg)} / ${fmt(t.totalReturnedKg)} Kg</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
       `;
 
       // MoM KPIs & table
@@ -2233,44 +2488,52 @@
       const retPct = t.totalLoadedKg > 0 ? (t.totalReturnedKg / t.totalLoadedKg) * 100 : 0;
 
       document.getElementById('momKpis').innerHTML = `
+        <div class="kpi-card ${pnlCardClass}">
+          <div class="label">Adjusted Batch Profit / Loss</div>
+          <div class="value ${pnlValClass}">${fmtUgx(t.adjustedBatchProfitLoss)}</div>
+          <div class="sub">After bags &amp; daily route expenditures</div>
+        </div>
         <div class="kpi-card green">
           <div class="label">Net Sold Quantity</div>
           <div class="value">${fmt(t.totalSoldKg)} Kg</div>
           <div class="sub">Loaded ${fmt(t.totalLoadedKg)} Kg − Returned ${fmt(t.totalReturnedKg)} Kg</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Actual Cash on Hand</div>
+          <div class="value">${fmtUgx(t.liveCashDrawer)}</div>
+          <div class="sub">Net after ${fmtUgx(t.totalOpex)} expenditures</div>
         </div>
         <div class="kpi-card amber">
           <div class="label">Return Rate</div>
           <div class="value">${retPct.toFixed(1)}%</div>
           <div class="sub">${fmt(t.totalReturnedKg)} Kg returned</div>
         </div>
-        <div class="kpi-card">
-          <div class="label">Power Consumed (@ ${fmt(state.elecRate)}/kg)</div>
-          <div class="value">${fmtUgx(t.totalPowerCost)}</div>
-          <div class="sub">${fmt(t.totalCleanKg)} Kg cleaned maize</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">LMTD Sales Pace Delta</div>
-          <div class="value">${salesGrowth >= 0 ? '+' : ''}${salesGrowth.toFixed(1)}%</div>
-          <div class="sub">Ref LMTD: ${fmtUgx(state.mtdReference.lmtdSales)}</div>
-        </div>
       `;
 
       document.getElementById('momTableBody').innerHTML = `
         <tr>
-          <td>Loaded Stock (Kg)</td>
-          <td class="num">${fmt(t.totalLoadedKg)}</td>
-          <td class="num">${fmt(state.mtdReference.lmtdFlourKg)}</td>
-          <td class="num">${fmt(t.totalLoadedKg - state.mtdReference.lmtdFlourKg)}</td>
+          <td>Adjusted Batch Profit / Loss (UGX)</td>
+          <td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td>
           <td class="num">—</td>
-          <td class="num">${fmt(t.totalLoadedKg)} Kg</td>
+          <td class="num">—</td>
+          <td class="num">${t.totalBatchRevenue > 0 ? ((t.adjustedBatchProfitLoss / t.totalBatchRevenue) * 100).toFixed(1) + '%' : '—'}</td>
+          <td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td>
         </tr>
         <tr>
-          <td>Returned Stock (Kg)</td>
-          <td class="num">${fmt(t.totalReturnedKg)}</td>
-          <td class="num">0</td>
-          <td class="num">+${fmt(t.totalReturnedKg)}</td>
-          <td class="num">${retPct.toFixed(1)}%</td>
-          <td class="num">${fmt(t.totalReturnedKg)} Kg</td>
+          <td>Sales-Linked Packaging Cost (UGX)</td>
+          <td class="num">${fmtUgx(t.totalSalesPkgCost)}</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">${fmtUgx(t.totalSalesPkgCost)}</td>
+        </tr>
+        <tr>
+          <td>Daily Route Expenditures (UGX)</td>
+          <td class="num">${fmtUgx(t.totalOpex)}</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">${fmtUgx(t.totalOpex)}</td>
         </tr>
         <tr>
           <td>Net Sold Stock (Kg)</td>
@@ -2279,14 +2542,6 @@
           <td class="num">${fmt(t.totalSoldKg - state.mtdReference.lmtdFlourKg)}</td>
           <td class="num">—</td>
           <td class="num">${fmt(t.totalSoldKg)} Kg</td>
-        </tr>
-        <tr>
-          <td>Processing Power Cost (UGX)</td>
-          <td class="num">${fmtUgx(t.totalPowerCost)}</td>
-          <td class="num">—</td>
-          <td class="num">—</td>
-          <td class="num">${fmt(state.elecRate)}/kg</td>
-          <td class="num">${fmtUgx(t.totalPowerCost)}</td>
         </tr>
         <tr>
           <td>Gross Revenue (UGX)</td>
@@ -2301,6 +2556,7 @@
       // Milling table
       document.getElementById('millingTableBody').innerHTML = state.millingBatches.map(b => {
         const c = calcBatch(b);
+        const cls = c.batchProfitLoss >= 0 ? 'profit-text' : 'loss-text';
         return `
           <tr>
             <td><strong>${b.batchId}</strong></td>
@@ -2308,14 +2564,14 @@
             <td>ALLAN</td>
             <td class="num">${fmt(b.rawKg)}</td>
             <td class="num">${fmt(c.cleanKg)}</td>
-            <td class="num">${(c.cleanLossPct * 100).toFixed(1)}%</td>
             <td class="num">${fmt(b.flourKg)}</td>
             <td class="num">${fmt(b.branKg)}</td>
-            <td class="num">${(c.yieldPct * 100).toFixed(1)}%</td>
             <td class="num">${fmt(c.maizeCost)}</td>
-            <td class="num">${fmt(c.powerCost)}</td>
             <td class="num">${fmt(c.labourCost)}</td>
-            <td class="num">${fmt(c.estFlourCostPerKg)}</td>
+            <td class="num">${fmt(c.powerCost)}</td>
+            <td class="num"><small style="color:var(--muted)">In Sales</small></td>
+            <td class="num">${fmt(c.batchRevenue)}</td>
+            <td class="num"><span class="${cls}">${fmtUgx(c.batchProfitLoss)}</span></td>
             <td>
               <button type="button" class="btn btn-light btn-sm" onclick="editMillingBatch('${b.id}')">Edit</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="deleteMillingBatch('${b.id}')">Delete</button>
@@ -2324,18 +2580,50 @@
         `;
       }).join('');
 
-      // Sales table
+      // Salesman Actual Cash KPIs & Table
+      document.getElementById('salesKpis').innerHTML = `
+        <div class="kpi-card green">
+          <div class="label">Total Cash / MoMo Collected</div>
+          <div class="value">${fmtUgx(t.salesCashCollected)}</div>
+          <div class="sub">From sales entries (+ ${fmtUgx(t.totalRepayments)} credit repaid)</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="label">Total Day's Expenditures</div>
+          <div class="value">${fmtUgx(t.totalOpex)}</div>
+          <div class="sub">Deducted from salesman cash</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Salesman Actual Cash on Hand</div>
+          <div class="value">${fmtUgx(t.liveCashDrawer)}</div>
+          <div class="sub">Opening + Collections − Expenditures</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="label">Total Bag Cost (Sales-Linked)</div>
+          <div class="value">${fmtUgx(t.totalSalesPkgCost)}</div>
+          <div class="sub">Deducted in Adjusted Batch P&amp;L</div>
+        </div>
+      `;
+
       let runningCash = Number(state.openingCash || 0);
+      const seenExpDates = new Set();
       const salesChron = [...state.sales].sort((a, b) => a.date.localeCompare(b.date));
       const cashMap = new Map();
+      const expMap = new Map();
       salesChron.forEach(s => {
         const c = calcSale(s);
-        runningCash += c.cashCollected;
+        let dayExp = 0;
+        if (!seenExpDates.has(s.date)) {
+          dayExp = getExpendituresForDate(s.date);
+          seenExpDates.add(s.date);
+        }
+        expMap.set(s.id, dayExp);
+        runningCash += c.cashCollected - dayExp;
         cashMap.set(s.id, runningCash);
       });
 
       document.getElementById('salesTableBody').innerHTML = state.sales.map(s => {
         const c = calcSale(s);
+        const rowExp = expMap.get(s.id) || 0;
         return `
           <tr>
             <td>${s.date}</td>
@@ -2343,11 +2631,13 @@
             <td class="num">${fmt(c.loadedKg)}</td>
             <td class="num">${fmt(c.returnedKg)}</td>
             <td class="num"><strong>${fmt(c.soldKg)}</strong></td>
-            <td class="num">${(c.returnPct * 100).toFixed(1)}%</td>
+            <td class="num">${fmt(s.bagsCount || 0)}</td>
+            <td class="num">${fmt(c.bagCost)}</td>
             <td class="num">${fmt(c.grossSale)}</td>
             <td class="num">${fmt(c.cashCollected)}</td>
+            <td class="num">${fmt(rowExp)}</td>
+            <td class="num"><strong>${fmt(cashMap.get(s.id) || 0)}</strong></td>
             <td class="num">${fmt(c.creditAmount)}</td>
-            <td class="num">${fmt(cashMap.get(s.id) || 0)}</td>
             <td>
               <button type="button" class="btn btn-light btn-sm" onclick="editSaleEntry('${s.id}')">Edit</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="deleteSaleEntry('${s.id}')">Delete</button>
@@ -2400,32 +2690,32 @@
         </tr>
       `).join('');
 
-      // Packaging summary
+      // Packaging summary (tied directly to sales entries)
       const usedBySize = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
       state.sales.forEach(s => {
-        const p = (s.product || '').toLowerCase();
-        if (p.includes('5kg')) usedBySize['5kg'] += Number(s.bagsCount || 0);
-        else if (p.includes('10kg')) usedBySize['10kg'] += Number(s.bagsCount || 0);
-        else if (p.includes('25kg')) usedBySize['25kg'] += Number(s.bagsCount || 0);
-        else if (p.includes('50kg')) usedBySize['50kg'] += Number(s.bagsCount || 0);
+        const sz = getBagSizeFromProduct(s.product);
+        if (sz) usedBySize[sz] += Number(s.bagsCount || 0);
       });
 
       document.getElementById('pkgSummaryBody').innerHTML = ['5kg', '10kg', '25kg', '50kg'].map(sz => {
+        const rate = getBagRate(sz);
         const open = Number(state.openingPackaging[sz] || 0);
         const restocked = state.packagingRestocks.filter(r => r.size === sz).reduce((s, r) => s + Number(r.qty || 0), 0);
         const used = usedBySize[sz] || 0;
         const close = open + restocked - used;
+        const stockVal = close * rate;
         const status = close <= 50
           ? '<span class="badge badge-red">Reorder Now</span>'
           : (close <= 150 ? '<span class="badge badge-amber">Low</span>' : '<span class="badge badge-green">Healthy</span>');
         return `
           <tr>
             <td><strong>${sz}</strong></td>
-            <td class="num">${fmt(DEFAULT_BAG_COSTS[sz])}</td>
+            <td class="num">${fmt(rate)}</td>
             <td class="num">${fmt(open)}</td>
             <td class="num">${fmt(restocked)}</td>
             <td class="num">${fmt(used)}</td>
             <td class="num"><strong>${fmt(close)}</strong></td>
+            <td class="num">${fmtUgx(stockVal)}</td>
             <td>${status}</td>
           </tr>
         `;
@@ -2476,19 +2766,27 @@
         `;
       }).join('');
 
-      // Settings sync
+      // Settings sync (visible only to Abia)
       document.getElementById('cfgElecRate').value = state.elecRate;
       document.getElementById('cfgLabourRate').value = state.labourRate;
+      document.getElementById('cfgBag5').value = getBagRate('5kg');
+      document.getElementById('cfgBag10').value = getBagRate('10kg');
+      document.getElementById('cfgBag25').value = getBagRate('25kg');
+      document.getElementById('cfgBag50').value = getBagRate('50kg');
+      document.getElementById('cfgOpenPkg5').value = Number(state.openingPackaging['5kg'] ?? 0);
+      document.getElementById('cfgOpenPkg10').value = Number(state.openingPackaging['10kg'] ?? 0);
+      document.getElementById('cfgOpenPkg25').value = Number(state.openingPackaging['25kg'] ?? 0);
+      document.getElementById('cfgOpenPkg50').value = Number(state.openingPackaging['50kg'] ?? 0);
       document.getElementById('cfgOpeningCash').value = state.openingCash;
       document.getElementById('cfgAllanOpening').value = state.allanOpeningBalance;
+
       const pwdListEl = document.getElementById('userPasswordStatusList');
-      if (pwdListEl) {
-        const roles = ['Abia', 'Abel', 'Operations Manager'];
-        pwdListEl.innerHTML = '<strong>Active Account Passwords (Unique per User):</strong><br>' +
-          roles.map(r => `• <strong>${r}</strong>: <code>${getUserPassword(r)}</code>`).join('<br>');
+      if (pwdListEl && isAbia()) {
+        const accounts = ['Gatekeeper', 'Abia', 'Abel', 'Operations Manager'];
+        pwdListEl.innerHTML = '<strong>Active Gate &amp; User Passwords:</strong><br>' +
+          accounts.map(r => `• <strong>${r}</strong>: <code>${getUserPassword(r)}</code>`).join('<br>');
       }
 
-      // Audit log
       document.getElementById('auditTableBody').innerHTML = state.auditLogs.map(a => `
         <tr>
           <td>${a.time}</td>
@@ -2501,7 +2799,6 @@
       updateSalePreview();
     }
 
-    // Initialize defaults on first load
     const today = new Date().toISOString().slice(0, 10);
     ['millDate', 'saleDate', 'credDate', 'repayDate', 'opexDate', 'pkgDate', 'supDate'].forEach(id => {
       const el = document.getElementById(id);
