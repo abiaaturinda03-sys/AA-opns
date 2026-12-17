@@ -412,6 +412,17 @@
       box-shadow: 0 0 0 3px rgba(0, 137, 207, 0.15);
     }
 
+    .opex-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1.6fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 10px;
+      background: #f8fbfe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
     .calc-preview {
       background: linear-gradient(90deg, #f0f9ff 0%, #f0fdf4 100%);
       border: 1.5px dashed var(--brand-blue);
@@ -574,6 +585,7 @@
       header.app-header { padding: 12px 14px; }
       .nav-tabs { gap: 6px; padding: 8px; }
       .tab-btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 9px 10px; font-size: 0.78rem; }
+      .opex-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -970,40 +982,32 @@
       </div>
     </section>
 
-    <!-- 6. EXPENDITURES -->
+    <!-- 6. EXPENDITURES (MULTI-ITEM BATCH ENTRY) -->
     <section id="tab-expenditures" class="tab-panel">
       <div class="card">
-        <h2>Log Daily Operational Expenditure</h2>
-        <form id="opexForm" onsubmit="handleOpexSubmit(event)">
-          <div class="form-grid">
+        <h2>
+          Log Daily Operational Expenditures
+          <span class="badge badge-blue" id="opexDraftBadge">1 Row Ready</span>
+        </h2>
+        <form id="opexForm" onsubmit="handleOpexBatchSubmit(event)">
+          <div class="form-grid" style="max-width: 240px; margin-bottom: 12px;">
             <div class="form-group">
-              <label for="opexDate">Date</label>
+              <label for="opexDate">Date (Applies to all items below)</label>
               <input type="date" id="opexDate" required />
             </div>
-            <div class="form-group">
-              <label for="opexCategory">Category</label>
-              <select id="opexCategory">
-                <option value="Fuel">Fuel</option>
-                <option value="Food">Food</option>
-                <option value="Casual Labour">Casual Labour</option>
-                <option value="Water">Water</option>
-                <option value="Driver Allowance">Driver Allowance</option>
-                <option value="Sales Commission">Sales Commission</option>
-                <option value="Repairs & Maintenance">Repairs &amp; Maintenance</option>
-                <option value="Other Expenses">Other Expenses</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="opexAmount">Amount (UGX)</label>
-              <input type="number" id="opexAmount" step="1" min="1" required />
-            </div>
-            <div class="form-group">
-              <label for="opexNote">Receipt / Notes</label>
-              <input type="text" id="opexNote" placeholder="Optional note" />
-            </div>
           </div>
-          <div style="margin-top: 12px;">
-            <button type="submit" class="btn btn-primary">Save Expenditure</button>
+
+          <div id="opexRowsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+          <div class="calc-preview" id="opexBatchPreview">
+            <span>Items to Save: <strong>0</strong></span>
+            <span>Total Expenditure Batch: <strong>UGX 0</strong></span>
+          </div>
+
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-light" onclick="addOpexRow()">+ Add Item Row</button>
+            <button type="submit" class="btn btn-primary">Save All Expenditures</button>
+            <button type="button" class="btn btn-light" onclick="resetOpexRows()">Clear Rows</button>
           </div>
         </form>
       </div>
@@ -1313,6 +1317,17 @@
       '25kg': 860,
       '50kg': 1250
     };
+
+    const OPEX_CATEGORIES = [
+      'Fuel',
+      'Food',
+      'Casual Labour',
+      'Water',
+      'Driver Allowance',
+      'Sales Commission',
+      'Repairs & Maintenance',
+      'Other Expenses'
+    ];
 
     const BASELINE_STATE = {
       gateUnlocked: false,
@@ -2114,22 +2129,120 @@
       });
     }
 
-    function handleOpexSubmit(e) {
+    /* Multi-row batch expenditure functions */
+    function buildOpexCategoryOptions(selected = 'Fuel') {
+      return OPEX_CATEGORIES.map(cat =>
+        `<option value="${cat}" ${cat === selected ? 'selected' : ''}>${cat}</option>`
+      ).join('');
+    }
+
+    function addOpexRow(category = 'Fuel', amount = '', note = '') {
+      const container = document.getElementById('opexRowsContainer');
+      if (!container) return;
+
+      const row = document.createElement('div');
+      row.className = 'opex-row';
+      row.innerHTML = `
+        <div class="form-group">
+          <label>Category</label>
+          <select class="opex-cat">
+            ${buildOpexCategoryOptions(category)}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (UGX)</label>
+          <input type="number" class="opex-amt" step="1" min="1" value="${amount}" placeholder="e.g. 50000" oninput="updateOpexBatchPreview()" />
+        </div>
+        <div class="form-group">
+          <label>Receipt / Notes</label>
+          <input type="text" class="opex-note" value="${note}" placeholder="Optional note" />
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeOpexRow(this)" title="Remove row">Remove</button>
+      `;
+      container.appendChild(row);
+      updateOpexBatchPreview();
+    }
+
+    function removeOpexRow(btn) {
+      const container = document.getElementById('opexRowsContainer');
+      if (!container) return;
+      const row = btn.closest('.opex-row');
+      if (row) row.remove();
+      if (container.children.length === 0) {
+        addOpexRow();
+      }
+      updateOpexBatchPreview();
+    }
+
+    function resetOpexRows() {
+      const container = document.getElementById('opexRowsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      addOpexRow();
+      updateOpexBatchPreview();
+    }
+
+    function updateOpexBatchPreview() {
+      const rows = Array.from(document.querySelectorAll('#opexRowsContainer .opex-row'));
+      let validCount = 0;
+      let totalAmt = 0;
+
+      rows.forEach(r => {
+        const amt = Number(r.querySelector('.opex-amt')?.value || 0);
+        if (amt > 0) {
+          validCount++;
+          totalAmt += amt;
+        }
+      });
+
+      const badge = document.getElementById('opexDraftBadge');
+      if (badge) {
+        badge.textContent = `${rows.length} ${rows.length === 1 ? 'Row' : 'Rows'} Ready`;
+      }
+
+      const preview = document.getElementById('opexBatchPreview');
+      if (preview) {
+        preview.innerHTML = `
+          <span>Items to Save: <strong>${validCount}</strong></span>
+          <span>Total Expenditure Batch: <strong>${fmtUgx(totalAmt)}</strong></span>
+        `;
+      }
+    }
+
+    function handleOpexBatchSubmit(e) {
       e.preventDefault();
-      const entry = {
-        id: 'ex-' + Date.now(),
-        date: document.getElementById('opexDate').value,
-        category: document.getElementById('opexCategory').value,
-        amount: Number(document.getElementById('opexAmount').value || 0),
-        note: document.getElementById('opexNote').value.trim()
-      };
-      state.expenditures.unshift(entry);
-      addAudit(`Logged expenditure ${entry.category}: ${fmtUgx(entry.amount)}`);
+      const date = document.getElementById('opexDate').value;
+      const rows = Array.from(document.querySelectorAll('#opexRowsContainer .opex-row'));
+      const newEntries = [];
+
+      rows.forEach((r, idx) => {
+        const category = r.querySelector('.opex-cat')?.value || 'Other Expenses';
+        const amount = Number(r.querySelector('.opex-amt')?.value || 0);
+        const note = (r.querySelector('.opex-note')?.value || '').trim();
+        if (amount > 0) {
+          newEntries.push({
+            id: 'ex-' + Date.now() + '-' + idx,
+            date,
+            category,
+            amount,
+            note
+          });
+        }
+      });
+
+      if (newEntries.length === 0) {
+        alert('Please enter an amount greater than 0 for at least one expenditure item.');
+        return;
+      }
+
+      newEntries.reverse().forEach(entry => state.expenditures.unshift(entry));
+      const batchTotal = newEntries.reduce((s, x) => s + x.amount, 0);
+      addAudit(`Logged ${newEntries.length} expenditure item(s) totaling ${fmtUgx(batchTotal)} for ${date}`);
       saveState();
-      e.target.reset();
+      resetOpexRows();
       document.getElementById('opexDate').value = new Date().toISOString().slice(0, 10);
       renderAll();
-      showToast('Expenditure saved.');
+      showToast(`Saved ${newEntries.length} expenditure item(s) (${fmtUgx(batchTotal)}).`);
     }
 
     function deleteOpexEntry(id) {
@@ -2837,6 +2950,7 @@
 
       updateMillingPreview();
       updateSalePreview();
+      updateOpexBatchPreview();
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -2850,6 +2964,7 @@
       dueEl.value = d.toISOString().slice(0, 10);
     }
 
+    resetOpexRows();
     renderAll();
   </script>
 </body>
