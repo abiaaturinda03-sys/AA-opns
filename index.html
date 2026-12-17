@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A &amp; A Distributors — Operations, Batch P&amp;L &amp; Cash Flow Tracker</title>
+  <title>A &amp; A Distributors — Operations, Production P&amp;L &amp; Cash Flow Tracker</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -196,7 +196,7 @@
     .btn-light:hover { background: #f0f9ff; border-color: var(--brand-blue); color: var(--brand-blue-dark); }
 
     .container {
-      max-width: 1400px;
+      max-width: 1440px;
       margin: 18px auto 52px;
       padding: 0 18px;
       overflow: visible;
@@ -425,7 +425,7 @@
 
     .sale-sku-row {
       display: grid;
-      grid-template-columns: 1.35fr 0.85fr 0.85fr 0.8fr 0.95fr 1.1fr auto;
+      grid-template-columns: 1.45fr 0.95fr 1fr 1fr auto;
       gap: 10px;
       align-items: end;
       padding: 11px;
@@ -660,7 +660,7 @@
     <nav class="nav-tabs" aria-label="Tracker Sections">
       <button type="button" class="tab-btn" data-tab="dashboard" id="nav-dashboard" onclick="switchTab('dashboard')"><span class="tab-dot"></span>Executive Dashboard</button>
       <button type="button" class="tab-btn active" data-tab="mom" id="nav-mom" onclick="switchTab('mom')"><span class="tab-dot"></span>MoM &amp; MTD Analytics</button>
-      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')"><span class="tab-dot"></span>Maize &amp; Milling</button>
+      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')"><span class="tab-dot"></span>Production</button>
       <button type="button" class="tab-btn" data-tab="sales" id="nav-sales" onclick="switchTab('sales')"><span class="tab-dot"></span>Sales &amp; Receivables</button>
       <button type="button" class="tab-btn" data-tab="credit" id="nav-credit" onclick="switchTab('credit')"><span class="tab-dot"></span>Credit Ledger</button>
       <button type="button" class="tab-btn" data-tab="expenditures" id="nav-expenditures" onclick="switchTab('expenditures')"><span class="tab-dot"></span>Expenditures</button>
@@ -676,7 +676,7 @@
       <div class="kpi-grid" id="dashboardKpis"></div>
       <div class="grid-2">
         <div class="card">
-          <h2>Executive Financial &amp; Adjusted Batch Profit/Loss Summary</h2>
+          <h2>Executive Financial &amp; Adjusted Production Profit/Loss Summary</h2>
           <div class="table-wrap">
             <table>
               <thead>
@@ -691,7 +691,7 @@
           </div>
         </div>
         <div class="card">
-          <h2>Production, Returns &amp; ALLAN Supplier Snapshot</h2>
+          <h2>Production, Losses, Packaging &amp; ALLAN Supplier Snapshot</h2>
           <div class="table-wrap">
             <table>
               <thead>
@@ -731,16 +731,16 @@
       </div>
     </section>
 
-    <!-- 3. MAIZE & MILLING -->
+    <!-- 3. PRODUCTION (MAIZE & MILLING + PACKAGING) -->
     <section id="tab-milling" class="tab-panel">
       <div class="card">
-        <h2>Log Maize Purchase &amp; Milling Batch</h2>
+        <h2>Log Production Batch (Maize Cleaning, Milling &amp; Packaging)</h2>
         <form id="millingForm" onsubmit="handleMillingSubmit(event)">
           <input type="hidden" id="millEditId" value="" />
           <div class="form-grid">
             <div class="form-group">
               <label for="millBatchId">Batch ID</label>
-              <input type="text" id="millBatchId" placeholder="e.g. MM-001" required />
+              <input type="text" id="millBatchId" placeholder="e.g. PR-001" required />
             </div>
             <div class="form-group">
               <label for="millDate">Date</label>
@@ -757,8 +757,8 @@
               <input type="number" id="millRawKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
-              <label for="millLossKg">Cleaning Loss (Kg)</label>
-              <input type="number" id="millLossKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
+              <label for="millAfterCleanKg">Maize After Clean (Kg)</label>
+              <input type="number" id="millAfterCleanKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millPriceKg">Buying Price / Kg (UGX)</label>
@@ -781,6 +781,22 @@
               <input type="number" id="millBranPriceKg" step="1" min="0" value="" placeholder="1200" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
+              <label for="millPkg5">5Kg Bags Packed</label>
+              <input type="number" id="millPkg5" step="1" min="0" value="" placeholder="0" oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millPkg10">10Kg Bags Packed</label>
+              <input type="number" id="millPkg10" step="1" min="0" value="" placeholder="0" oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millPkg25">25Kg Bags Packed</label>
+              <input type="number" id="millPkg25" step="1" min="0" value="" placeholder="0" oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
+              <label for="millPkg50">50Kg Bags Packed</label>
+              <input type="number" id="millPkg50" step="1" min="0" value="" placeholder="0" oninput="updateMillingPreview()" />
+            </div>
+            <div class="form-group">
               <label for="millPaymentType">ALLAN Supply Terms</label>
               <select id="millPaymentType" onchange="updateMillingPreview()">
                 <option value="Credit Delivery" selected>On Credit (Adds to ALLAN Balance)</option>
@@ -792,14 +808,14 @@
           <div class="calc-preview" id="millingPreview"></div>
 
           <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="submit" class="btn btn-primary" id="millSubmitBtn">Save Milling Batch</button>
+            <button type="submit" class="btn btn-primary" id="millSubmitBtn">Save Production Batch</button>
             <button type="button" class="btn btn-light" onclick="resetMillingForm()">Clear Form</button>
           </div>
         </form>
       </div>
 
       <div class="card">
-        <h2>Maize Purchasing, Costs &amp; Batch Profit/Loss Log</h2>
+        <h2>Production Batches, Losses, Packaging Costs &amp; Batch Profit/Loss Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -808,13 +824,14 @@
                 <th>Date</th>
                 <th>Supplier</th>
                 <th class="num">Raw Kg</th>
-                <th class="num">Clean Kg</th>
-                <th class="num">Flour Kg</th>
-                <th class="num">Bran Kg</th>
+                <th class="num">After Clean Kg</th>
+                <th class="num">Cleaning Loss Kg</th>
+                <th class="num">Flour + Bran Kg</th>
+                <th class="num">Prod. Loss Kg</th>
                 <th class="num">Maize Cost</th>
                 <th class="num">Labour (40/kg)</th>
                 <th class="num">Power (60/kg)</th>
-                <th class="num">Sales-Linked Bags</th>
+                <th class="num">Packaging Cost</th>
                 <th class="num">Batch Revenue</th>
                 <th class="num">Batch Profit / Loss</th>
                 <th>Actions</th>
@@ -826,25 +843,29 @@
       </div>
     </section>
 
-    <!-- 4. SALES & RECEIVABLES (MULTI-SKU BATCH ENTRY) -->
+    <!-- 4. SALES & RECEIVABLES (BAGS/UNITS + PRICE ONLY) -->
     <section id="tab-sales" class="tab-panel">
       <div class="kpi-grid" id="salesKpis"></div>
 
       <div class="card">
         <h2>
-          Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections
+          Daily Sales Entry (Enter Packagings / Units Taken or Sold &amp; Price Only)
           <span class="badge badge-blue" id="saleDraftBadge">1 SKU Row Ready</span>
         </h2>
         <form id="saleForm" onsubmit="handleSaleBatchSubmit(event)">
           <input type="hidden" id="saleEditId" value="" />
-          <div class="form-grid" style="max-width: 560px; margin-bottom: 12px;">
+          <div class="form-grid" style="max-width: 820px; margin-bottom: 12px;">
             <div class="form-group">
               <label for="saleDate">Date (Applies to all SKU rows below)</label>
               <input type="date" id="saleDate" required onchange="updateSalePreview()" />
             </div>
             <div class="form-group">
-              <label for="saleCustomer">Customer / Route Note (Applies to batch)</label>
+              <label for="saleCustomer">Customer / Route Note</label>
               <input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" />
+            </div>
+            <div class="form-group">
+              <label for="saleCashCollected">Cash / MoMo Collected Today (UGX)</label>
+              <input type="number" id="saleCashCollected" step="1" min="0" placeholder="Auto-defaults to Gross Sale if blank" oninput="updateSalePreview()" />
             </div>
           </div>
 
@@ -861,23 +882,21 @@
       </div>
 
       <div class="card">
-        <h2>Loaded, Sold, Returned &amp; Salesman Actual Cash on Hand Log</h2>
+        <h2>Calculated Sales, Sold Weight, Collections &amp; Cash on Hand Log</h2>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Item / Route</th>
-                <th class="num">Loaded (Kg)</th>
-                <th class="num">Returned (Kg)</th>
-                <th class="num">Sold (Kg)</th>
-                <th class="num">Bags Used</th>
-                <th class="num">Bag Cost</th>
-                <th class="num">Gross Sale</th>
+                <th>SKU / Route</th>
+                <th class="num">Packagings / Units</th>
+                <th class="num">Calc. Sold (Kg)</th>
+                <th class="num">Entered Price</th>
+                <th class="num">Calc. Gross Sale</th>
                 <th class="num">Cash/MoMo</th>
                 <th class="num">Day's Exp.</th>
                 <th class="num">Actual Cash on Hand</th>
-                <th class="num">Credit</th>
+                <th class="num">Calc. Credit</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -1024,7 +1043,7 @@
     <!-- 7. PACKAGING INVENTORY -->
     <section id="tab-packaging" class="tab-panel">
       <div class="card">
-        <h2>Live Branded Packaging Stock (Used in Sales Entries)</h2>
+        <h2>Live Branded Packaging Stock (Consumed During Production &amp; Restocks)</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -1033,7 +1052,7 @@
                 <th class="num">Unit Cost (UGX)</th>
                 <th class="num">Opening Stock</th>
                 <th class="num">Restocked</th>
-                <th class="num">Used in Sales</th>
+                <th class="num">Used in Production</th>
                 <th class="num">Closing Stock</th>
                 <th class="num">Closing Stock Value</th>
                 <th>Status</th>
@@ -1309,11 +1328,11 @@
     };
 
     const SALE_SKU_OPTIONS = [
-      'Maize Flour (5Kg Bags)',
-      'Maize Flour (10Kg Bags)',
-      'Maize Flour (25Kg Bags)',
-      'Maize Flour (50Kg Bags)',
-      'Maize Bran (Bulk Kg)'
+      { label: 'Maize Flour (5Kg Bags)', unitKg: 5, bagSize: '5kg', priceMode: 'per_kg' },
+      { label: 'Maize Flour (10Kg Bags)', unitKg: 10, bagSize: '10kg', priceMode: 'per_kg' },
+      { label: 'Maize Flour (25Kg Bags)', unitKg: 25, bagSize: '25kg', priceMode: 'per_kg' },
+      { label: 'Maize Flour (50Kg Bags)', unitKg: 50, bagSize: '50kg', priceMode: 'per_kg' },
+      { label: 'Maize Bran (Bulk Kg)', unitKg: 1, bagSize: null, priceMode: 'per_kg' }
     ];
 
     const OPEX_CATEGORIES = [
@@ -1346,8 +1365,6 @@
         '50kg': 1250
       },
       openingCash: 0,
-      openingFlourKg: 0,
-      openingBranKg: 0,
       allanOpeningBalance: 0,
       openingPackaging: {
         '5kg': 0,
@@ -1411,19 +1428,15 @@
       return Number((state.bagCosts && state.bagCosts[size]) ?? DEFAULT_BAG_COSTS[size] ?? 600);
     }
 
-    function getBagSizeFromProduct(product) {
-      const p = (product || '').toLowerCase();
-      if (p.includes('5kg')) return '5kg';
-      if (p.includes('10kg')) return '10kg';
-      if (p.includes('25kg')) return '25kg';
-      if (p.includes('50kg')) return '50kg';
-      return null;
-    }
-
-    function getSaleBagCost(s) {
-      const sz = getBagSizeFromProduct(s.product);
-      if (!sz) return 0;
-      return Number(s.bagsCount || 0) * getBagRate(sz);
+    function getSkuMeta(productName) {
+      const found = SALE_SKU_OPTIONS.find(o => o.label === productName);
+      if (found) return found;
+      const lower = (productName || '').toLowerCase();
+      if (lower.includes('5kg')) return SALE_SKU_OPTIONS[0];
+      if (lower.includes('10kg')) return SALE_SKU_OPTIONS[1];
+      if (lower.includes('25kg')) return SALE_SKU_OPTIONS[2];
+      if (lower.includes('50kg')) return SALE_SKU_OPTIONS[3];
+      return SALE_SKU_OPTIONS[4];
     }
 
     function getExpendituresForDate(dateStr) {
@@ -1643,25 +1656,48 @@
       );
     }
 
+    /* Production calculation: after-clean maize, cleaning loss, production loss, packaging cost */
     function calcBatch(b) {
       const rawKg = Number(b.rawKg || 0);
-      const lossKg = Number(b.lossKg || 0);
-      const cleanKg = Math.max(0, rawKg - lossKg);
+      const afterCleanKg = Number(b.afterCleanKg ?? Math.max(0, rawKg - Number(b.lossKg || 0)));
+      const cleaningLossKg = Math.max(0, rawKg - afterCleanKg);
+
       const flourKg = Number(b.flourKg || 0);
       const branKg = Number(b.branKg || 0);
+      const totalOutputKg = flourKg + branKg;
+      const productionLossKg = Math.max(0, afterCleanKg - totalOutputKg);
+
+      const pkg5 = Number(b.pkg5 || 0);
+      const pkg10 = Number(b.pkg10 || 0);
+      const pkg25 = Number(b.pkg25 || 0);
+      const pkg50 = Number(b.pkg50 || 0);
+
+      const packagingCost =
+        (pkg5 * getBagRate('5kg')) +
+        (pkg10 * getBagRate('10kg')) +
+        (pkg25 * getBagRate('25kg')) +
+        (pkg50 * getBagRate('50kg'));
 
       const maizeCost = rawKg * Number(b.priceKg || 0);
-      const labourCost = cleanKg * Number(state.labourRate ?? 40);
-      const powerCost = cleanKg * Number(state.elecRate ?? 60);
+      const labourCost = afterCleanKg * Number(state.labourRate ?? 40);
+      const powerCost = afterCleanKg * Number(state.elecRate ?? 60);
 
-      const totalBatchCost = maizeCost + labourCost + powerCost;
-      const flourPriceKg = Number(b.flourPriceKg ?? 2600);
-      const branPriceKg = Number(b.branPriceKg ?? 1200);
+      const totalBatchCost = maizeCost + labourCost + powerCost + packagingCost;
+      const flourPriceKg = Number(b.flourPriceKg ?? 0);
+      const branPriceKg = Number(b.branPriceKg ?? 0);
       const batchRevenue = (flourKg * flourPriceKg) + (branKg * branPriceKg);
       const batchProfitLoss = batchRevenue - totalBatchCost;
 
       return {
-        cleanKg,
+        afterCleanKg,
+        cleaningLossKg,
+        totalOutputKg,
+        productionLossKg,
+        pkg5,
+        pkg10,
+        pkg25,
+        pkg50,
+        packagingCost,
         maizeCost,
         labourCost,
         powerCost,
@@ -1674,25 +1710,32 @@
     function updateMillingPreview() {
       const c = calcBatch({
         rawKg: Number(document.getElementById('millRawKg').value || 0),
-        lossKg: Number(document.getElementById('millLossKg').value || 0),
+        afterCleanKg: Number(document.getElementById('millAfterCleanKg').value || 0),
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
         branKg: Number(document.getElementById('millBranKg').value || 0),
         flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 0),
-        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 0)
+        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 0),
+        pkg5: Number(document.getElementById('millPkg5').value || 0),
+        pkg10: Number(document.getElementById('millPkg10').value || 0),
+        pkg25: Number(document.getElementById('millPkg25').value || 0),
+        pkg50: Number(document.getElementById('millPkg50').value || 0)
       });
 
       const pnlClass = c.batchProfitLoss >= 0 ? 'pnl-pos' : 'pnl-neg';
-      const pnlLabel = c.batchProfitLoss >= 0 ? 'Batch Gross P&L' : 'Batch Gross Loss';
+      const pnlLabel = c.batchProfitLoss >= 0 ? 'Batch Profit' : 'Batch Loss';
+      const prodLossClass = c.productionLossKg > 0 ? 'pnl-neg' : '';
 
       document.getElementById('millingPreview').innerHTML = `
-        <span>Clean Maize: <strong>${fmt(c.cleanKg)} Kg</strong></span>
+        <span>Cleaning Loss: <strong>${fmt(c.cleaningLossKg)} Kg</strong></span>
+        <span>Flour + Bran Output: <strong>${fmt(c.totalOutputKg)} Kg</strong></span>
+        <span>Production Loss (vs After Clean): <strong class="${prodLossClass}">${fmt(c.productionLossKg)} Kg</strong></span>
+        <span>Packaging Cost: <strong>${fmtUgx(c.packagingCost)}</strong></span>
         <span>Labour (@ ${fmt(state.labourRate)}/kg): <strong>${fmtUgx(c.labourCost)}</strong></span>
         <span>Electricity (@ ${fmt(state.elecRate)}/kg): <strong>${fmtUgx(c.powerCost)}</strong></span>
-        <span>Total Milling Cost: <strong>${fmtUgx(c.totalBatchCost)}</strong></span>
-        <span>Batch Revenue: <strong>${fmtUgx(c.batchRevenue)}</strong></span>
+        <span>Total Production Cost: <strong>${fmtUgx(c.totalBatchCost)}</strong></span>
+        <span>Batch Revenue (at Milling Price): <strong>${fmtUgx(c.batchRevenue)}</strong></span>
         <span>${pnlLabel}: <strong class="${pnlClass}">${fmtUgx(c.batchProfitLoss)}</strong></span>
-        <span><small style="color:var(--muted)">*Packaging bags &amp; daily expenses are deducted in Sales &amp; Adjusted P&amp;L.</small></span>
       `;
     }
 
@@ -1730,12 +1773,16 @@
         date: document.getElementById('millDate').value,
         supplier: 'ALLAN',
         rawKg: Number(document.getElementById('millRawKg').value || 0),
-        lossKg: Number(document.getElementById('millLossKg').value || 0),
+        afterCleanKg: Number(document.getElementById('millAfterCleanKg').value || 0),
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
         branKg: Number(document.getElementById('millBranKg').value || 0),
         flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 0),
         branPriceKg: Number(document.getElementById('millBranPriceKg').value || 0),
+        pkg5: Number(document.getElementById('millPkg5').value || 0),
+        pkg10: Number(document.getElementById('millPkg10').value || 0),
+        pkg25: Number(document.getElementById('millPkg25').value || 0),
+        pkg50: Number(document.getElementById('millPkg50').value || 0),
         paymentType: document.getElementById('millPaymentType').value || 'Credit Delivery'
       };
 
@@ -1744,20 +1791,20 @@
           const idx = state.millingBatches.findIndex(x => x.id === editId);
           if (idx >= 0) state.millingBatches[idx] = entry;
           syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Edited milling batch ${entry.batchId}`);
+          addAudit(`Edited production batch ${entry.batchId}`);
         } else {
           state.millingBatches.unshift(entry);
           syncMillingBatchToSupplierLedger(entry);
-          addAudit(`Added milling batch ${entry.batchId}`);
+          addAudit(`Added production batch ${entry.batchId}`);
         }
         saveState();
         resetMillingForm();
         renderAll();
-        showToast('Milling batch saved.');
+        showToast('Production batch saved.');
       };
 
       if (editId) {
-        requirePassword('Verify Edit', 'Enter your password to edit this milling batch.', saveFn);
+        requirePassword('Verify Edit', 'Enter your password to edit this production batch.', saveFn);
       } else {
         saveFn();
       }
@@ -1766,29 +1813,34 @@
     function editMillingBatch(id) {
       const item = state.millingBatches.find(x => x.id === id);
       if (!item) return;
-      requirePassword('Verify Edit', 'Enter your password to edit this milling batch.', () => {
+      requirePassword('Verify Edit', 'Enter your password to edit this production batch.', () => {
+        const c = calcBatch(item);
         document.getElementById('millEditId').value = item.id;
         document.getElementById('millBatchId').value = item.batchId;
         document.getElementById('millDate').value = item.date;
         document.getElementById('millRawKg').value = item.rawKg;
-        document.getElementById('millLossKg').value = item.lossKg;
+        document.getElementById('millAfterCleanKg').value = c.afterCleanKg;
         document.getElementById('millPriceKg').value = item.priceKg;
         document.getElementById('millFlourKg').value = item.flourKg;
         document.getElementById('millBranKg').value = item.branKg;
         document.getElementById('millFlourPriceKg').value = item.flourPriceKg ?? 0;
         document.getElementById('millBranPriceKg').value = item.branPriceKg ?? 0;
+        document.getElementById('millPkg5').value = item.pkg5 ?? 0;
+        document.getElementById('millPkg10').value = item.pkg10 ?? 0;
+        document.getElementById('millPkg25').value = item.pkg25 ?? 0;
+        document.getElementById('millPkg50').value = item.pkg50 ?? 0;
         document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
-        document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
+        document.getElementById('millSubmitBtn').textContent = 'Update Production Batch';
         updateMillingPreview();
         document.getElementById('millingForm').scrollIntoView({ behavior: 'smooth' });
       });
     }
 
     function deleteMillingBatch(id) {
-      requirePassword('Verify Delete', 'Enter your password to delete this milling batch.', () => {
+      requirePassword('Verify Delete', 'Enter your password to delete this production batch.', () => {
         state.millingBatches = state.millingBatches.filter(x => x.id !== id);
         state.supplierTxns = state.supplierTxns.filter(t => t.id !== ('sup-' + id) && t.batchRefId !== id);
-        addAudit('Deleted a milling batch.');
+        addAudit('Deleted a production batch.');
         saveState();
         renderAll();
         showToast('Batch deleted.');
@@ -1800,32 +1852,37 @@
       document.getElementById('millBatchId').value = '';
       document.getElementById('millDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('millRawKg').value = '';
-      document.getElementById('millLossKg').value = '';
+      document.getElementById('millAfterCleanKg').value = '';
       document.getElementById('millPriceKg').value = '';
       document.getElementById('millFlourKg').value = '';
       document.getElementById('millBranKg').value = '';
       document.getElementById('millFlourPriceKg').value = '';
       document.getElementById('millBranPriceKg').value = '';
-      document.getElementById('millSubmitBtn').textContent = 'Save Milling Batch';
+      document.getElementById('millPkg5').value = '';
+      document.getElementById('millPkg10').value = '';
+      document.getElementById('millPkg25').value = '';
+      document.getElementById('millPkg50').value = '';
+      document.getElementById('millSubmitBtn').textContent = 'Save Production Batch';
       updateMillingPreview();
     }
 
+    /* Sales calculation: user enters only number of packagings/units & price */
     function calcSale(s) {
-      const loadedKg = Number(s.loadedKg || 0);
-      const returnedKg = Math.min(loadedKg, Number(s.returnedKg || 0));
-      const soldKg = Math.max(0, loadedKg - returnedKg);
-      const returnPct = loadedKg > 0 ? returnedKg / loadedKg : 0;
-      const grossSale = soldKg * Number(s.pricePerKg || 0);
-      const cashCollected = Number(s.cashCollected || 0);
+      const meta = getSkuMeta(s.product);
+      const unitsCount = Number(s.unitsCount ?? s.bagsCount ?? s.loadedKg ?? 0);
+      const soldKg = unitsCount * meta.unitKg;
+      const pricePerKg = Number(s.pricePerKg || 0);
+      const grossSale = soldKg * pricePerKg;
+      const cashCollected = s.cashCollected !== undefined && s.cashCollected !== null && s.cashCollected !== ''
+        ? Number(s.cashCollected)
+        : grossSale;
       const creditAmount = Math.max(0, grossSale - cashCollected);
-      const bagCost = getSaleBagCost(s);
-      return { loadedKg, returnedKg, soldKg, returnPct, grossSale, cashCollected, creditAmount, bagCost };
+      return { unitsCount, soldKg, pricePerKg, grossSale, cashCollected, creditAmount, unitKg: meta.unitKg };
     }
 
-    /* Multi-SKU batch sales functions */
     function buildSaleSkuOptions(selected = 'Maize Flour (5Kg Bags)') {
       return SALE_SKU_OPTIONS.map(sku =>
-        `<option value="${sku}" ${sku === selected ? 'selected' : ''}>${sku}</option>`
+        `<option value="${sku.label}" ${sku.label === selected ? 'selected' : ''}>${sku.label}</option>`
       ).join('');
     }
 
@@ -1834,36 +1891,30 @@
       if (!container) return;
 
       const rowCount = container.children.length;
-      const defaultSku = data.product || SALE_SKU_OPTIONS[rowCount % SALE_SKU_OPTIONS.length] || SALE_SKU_OPTIONS[0];
+      const defaultSku = data.product || SALE_SKU_OPTIONS[rowCount % SALE_SKU_OPTIONS.length].label;
+      const unitsVal = data.unitsCount ?? data.bagsCount ?? data.loadedKg ?? '';
+      const priceVal = data.pricePerKg ?? '';
 
       const row = document.createElement('div');
       row.className = 'sale-sku-row';
       row.innerHTML = `
         <div class="form-group">
-          <label>SKU / Item</label>
+          <label>SKU / Packaging</label>
           <select class="sku-product" onchange="updateSalePreview()">
             ${buildSaleSkuOptions(defaultSku)}
           </select>
         </div>
         <div class="form-group">
-          <label>Loaded (Kg)</label>
-          <input type="number" class="sku-loaded" step="0.1" min="0" value="${data.loadedKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+          <label>No. of Packagings / Units</label>
+          <input type="number" class="sku-units" step="1" min="0" value="${unitsVal}" placeholder="0" oninput="updateSalePreview()" />
         </div>
         <div class="form-group">
-          <label>Returned (Kg)</label>
-          <input type="number" class="sku-returned" step="0.1" min="0" value="${data.returnedKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+          <label>Price per Kg (UGX)</label>
+          <input type="number" class="sku-price" step="1" min="0" value="${priceVal}" placeholder="0" oninput="updateSalePreview()" />
         </div>
         <div class="form-group">
-          <label>Bags Used</label>
-          <input type="number" class="sku-bags" step="1" min="0" value="${data.bagsCount ?? ''}" placeholder="0" oninput="updateSalePreview()" />
-        </div>
-        <div class="form-group">
-          <label>Price / Kg (UGX)</label>
-          <input type="number" class="sku-price" step="1" min="0" value="${data.pricePerKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
-        </div>
-        <div class="form-group">
-          <label>Cash/MoMo (UGX)</label>
-          <input type="number" class="sku-cash" step="1" min="0" value="${data.cashCollected ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+          <label>Auto-Calculated</label>
+          <input type="text" class="sku-calc-display" readonly value="0 Kg • UGX 0" style="background:#f1f5f9; font-weight:700;" />
         </div>
         <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleSkuRow(this)" title="Remove SKU row">Remove</button>
       `;
@@ -1885,38 +1936,39 @@
     function collectSaleDraftRows() {
       const rows = Array.from(document.querySelectorAll('#saleSkuRowsContainer .sale-sku-row'));
       return rows.map(r => {
-        const product = r.querySelector('.sku-product')?.value || SALE_SKU_OPTIONS[0];
-        const loadedKg = Number(r.querySelector('.sku-loaded')?.value || 0);
-        const returnedKg = Number(r.querySelector('.sku-returned')?.value || 0);
-        const bagsCount = Number(r.querySelector('.sku-bags')?.value || 0);
+        const product = r.querySelector('.sku-product')?.value || SALE_SKU_OPTIONS[0].label;
+        const unitsCount = Number(r.querySelector('.sku-units')?.value || 0);
         const pricePerKg = Number(r.querySelector('.sku-price')?.value || 0);
-        const cashCollected = Number(r.querySelector('.sku-cash')?.value || 0);
-        return { product, loadedKg, returnedKg, bagsCount, pricePerKg, cashCollected };
+        const meta = getSkuMeta(product);
+        const calcKg = unitsCount * meta.unitKg;
+        const calcGross = calcKg * pricePerKg;
+        const disp = r.querySelector('.sku-calc-display');
+        if (disp) {
+          disp.value = `${fmt(calcKg)} Kg • ${fmtUgx(calcGross)}`;
+        }
+        return { product, unitsCount, pricePerKg, calcKg, calcGross };
       });
     }
 
     function updateSalePreview() {
       const dateStr = document.getElementById('saleDate').value;
+      const cashInputRaw = document.getElementById('saleCashCollected').value;
       const draftRows = collectSaleDraftRows();
 
-      let totalSold = 0;
-      let totalBagCost = 0;
+      let totalUnits = 0;
+      let totalSoldKg = 0;
       let totalGross = 0;
-      let totalCash = 0;
-      let totalCredit = 0;
       let activeRowCount = 0;
 
       draftRows.forEach(item => {
-        const c = calcSale(item);
-        if (item.loadedKg > 0 || item.bagsCount > 0 || item.cashCollected > 0 || item.pricePerKg > 0) {
-          activeRowCount++;
-        }
-        totalSold += c.soldKg;
-        totalBagCost += c.bagCost;
-        totalGross += c.grossSale;
-        totalCash += c.cashCollected;
-        totalCredit += c.creditAmount;
+        if (item.unitsCount > 0 || item.pricePerKg > 0) activeRowCount++;
+        totalUnits += item.unitsCount;
+        totalSoldKg += item.calcKg;
+        totalGross += item.calcGross;
       });
+
+      const totalCash = cashInputRaw !== '' ? Number(cashInputRaw) : totalGross;
+      const totalCredit = Math.max(0, totalGross - totalCash);
 
       const badge = document.getElementById('saleDraftBadge');
       if (badge) {
@@ -1927,14 +1979,14 @@
       const netCashToday = totalCash - dayExp;
 
       document.getElementById('salePreview').innerHTML = `
-        <span>SKU Rows: <strong>${activeRowCount} active / ${draftRows.length} total</strong></span>
-        <span>Total Sold: <strong>${fmt(totalSold)} Kg</strong></span>
-        <span>Total Bag Cost: <strong>${fmtUgx(totalBagCost)}</strong></span>
-        <span>Total Gross Sale: <strong>${fmtUgx(totalGross)}</strong></span>
-        <span>Total Cash/MoMo: <strong>${fmtUgx(totalCash)}</strong></span>
-        <span>Day's Exp. (${dateStr || 'selected'}): <strong>${fmtUgx(dayExp)}</strong></span>
-        <span>Net Cash (After Exp.): <strong class="${netCashToday >= 0 ? 'pnl-pos' : 'pnl-neg'}">${fmtUgx(netCashToday)}</strong></span>
-        <span>Total Credit: <strong>${fmtUgx(totalCredit)}</strong></span>
+        <span>Active Rows: <strong>${activeRowCount} / ${draftRows.length}</strong></span>
+        <span>Total Packagings/Units: <strong>${fmt(totalUnits)}</strong></span>
+        <span>Calc. Sold Weight: <strong>${fmt(totalSoldKg)} Kg</strong></span>
+        <span>Calc. Gross Sale: <strong>${fmtUgx(totalGross)}</strong></span>
+        <span>Cash/MoMo: <strong>${fmtUgx(totalCash)}</strong></span>
+        <span>Day's Exp.: <strong>${fmtUgx(dayExp)}</strong></span>
+        <span>Net Cash: <strong class="${netCashToday >= 0 ? 'pnl-pos' : 'pnl-neg'}">${fmtUgx(netCashToday)}</strong></span>
+        <span>Calc. Credit: <strong>${fmtUgx(totalCredit)}</strong></span>
       `;
     }
 
@@ -1943,16 +1995,17 @@
       const editId = document.getElementById('saleEditId').value;
       const date = document.getElementById('saleDate').value;
       const customer = document.getElementById('saleCustomer').value.trim();
+      const cashInputRaw = document.getElementById('saleCashCollected').value;
       const draftRows = collectSaleDraftRows();
 
-      const validRows = draftRows.filter(item =>
-        item.loadedKg > 0 || item.returnedKg > 0 || item.bagsCount > 0 || item.pricePerKg > 0 || item.cashCollected > 0
-      );
-
+      const validRows = draftRows.filter(item => item.unitsCount > 0 || item.pricePerKg > 0);
       if (validRows.length === 0) {
-        alert('Please enter quantities, price, or cash collected for at least one SKU row.');
+        alert('Please enter packagings/units and price for at least one SKU row.');
         return;
       }
+
+      const batchGross = validRows.reduce((s, r) => s + r.calcGross, 0);
+      const batchCashTotal = cashInputRaw !== '' ? Number(cashInputRaw) : batchGross;
 
       if (editId) {
         const first = validRows[0];
@@ -1960,11 +2013,9 @@
           id: editId,
           date,
           product: first.product,
-          loadedKg: first.loadedKg,
-          returnedKg: first.returnedKg,
-          bagsCount: first.bagsCount,
+          unitsCount: first.unitsCount,
           pricePerKg: first.pricePerKg,
-          cashCollected: first.cashCollected,
+          cashCollected: cashInputRaw !== '' ? Number(cashInputRaw) : first.calcGross,
           customer
         };
         requirePassword('Verify Edit', 'Enter your password to edit this sales record.', () => {
@@ -1979,17 +2030,20 @@
         return;
       }
 
-      const newEntries = validRows.map((item, idx) => ({
-        id: 'sl-' + Date.now() + '-' + idx,
-        date,
-        product: item.product,
-        loadedKg: item.loadedKg,
-        returnedKg: item.returnedKg,
-        bagsCount: item.bagsCount,
-        pricePerKg: item.pricePerKg,
-        cashCollected: item.cashCollected,
-        customer
-      }));
+      const newEntries = validRows.map((item, idx) => {
+        const rowCash = batchGross > 0
+          ? (batchCashTotal * (item.calcGross / batchGross))
+          : (idx === 0 ? batchCashTotal : 0);
+        return {
+          id: 'sl-' + Date.now() + '-' + idx,
+          date,
+          product: item.product,
+          unitsCount: item.unitsCount,
+          pricePerKg: item.pricePerKg,
+          cashCollected: Math.round(rowCash),
+          customer
+        };
+      });
 
       newEntries.reverse().forEach(entry => state.sales.unshift(entry));
       const skuSummary = validRows.map(r => r.product).join(', ');
@@ -2003,13 +2057,15 @@
     function editSaleEntry(id) {
       const s = state.sales.find(x => x.id === id);
       if (!s) return;
+      const c = calcSale(s);
       requirePassword('Verify Edit', 'Enter your password to edit this sales record.', () => {
         document.getElementById('saleEditId').value = s.id;
         document.getElementById('saleDate').value = s.date;
         document.getElementById('saleCustomer').value = s.customer || '';
+        document.getElementById('saleCashCollected').value = c.cashCollected;
         const container = document.getElementById('saleSkuRowsContainer');
         container.innerHTML = '';
-        addSaleSkuRow(s);
+        addSaleSkuRow({ product: s.product, unitsCount: c.unitsCount, pricePerKg: c.pricePerKg });
         document.getElementById('addSaleSkuBtn').style.display = 'none';
         document.getElementById('saleSubmitBtn').textContent = 'Update Sales Entry';
         updateSalePreview();
@@ -2031,6 +2087,7 @@
       document.getElementById('saleEditId').value = '';
       document.getElementById('saleDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('saleCustomer').value = '';
+      document.getElementById('saleCashCollected').value = '';
       const container = document.getElementById('saleSkuRowsContainer');
       if (container) {
         container.innerHTML = '';
@@ -2416,10 +2473,10 @@
           ['Generated On', new Date().toISOString().slice(0, 19)],
           [],
           ['Metric', 'Value'],
-          ['Adjusted Batch Profit / Loss (After Bags & OpEx) (UGX)', Math.round(totals.adjustedBatchProfitLoss)],
-          ['Total Batch Revenue (UGX)', Math.round(totals.totalBatchRevenue)],
-          ['Total Milling Cost (Maize + Labour + Power) (UGX)', Math.round(totals.totalBatchCost)],
-          ['Sales-Linked Packaging Cost (UGX)', Math.round(totals.totalSalesPkgCost)],
+          ['Adjusted Production Profit / Loss (After Packaging & OpEx) (UGX)', Math.round(totals.adjustedBatchProfitLoss)],
+          ['Total Production Revenue (UGX)', Math.round(totals.totalBatchRevenue)],
+          ['Total Production Cost (Maize + Labour + Power + Packaging) (UGX)', Math.round(totals.totalBatchCost)],
+          ['Production Packaging Cost (UGX)', Math.round(totals.totalProdPkgCost)],
           ['Total Operating Expenses (UGX)', Math.round(totals.totalOpex)],
           ['Gross Sales Revenue (UGX)', Math.round(totals.grossSales)],
           ['Sales Cash + Repayments (UGX)', Math.round(totals.cashCollected)],
@@ -2436,34 +2493,35 @@
             Date: b.date,
             Supplier: 'ALLAN',
             Raw_Kg: b.rawKg,
-            Clean_Kg: c.cleanKg,
+            After_Clean_Kg: c.afterCleanKg,
+            Cleaning_Loss_Kg: c.cleaningLossKg,
+            Production_Loss_Kg: c.productionLossKg,
             Maize_Cost_UGX: Math.round(c.maizeCost),
             Labour_Cost_UGX: Math.round(c.labourCost),
             Electricity_Cost_UGX: Math.round(c.powerCost),
+            Packaging_Cost_UGX: Math.round(c.packagingCost),
             Batch_Revenue_UGX: Math.round(c.batchRevenue),
-            Gross_Batch_PnL_UGX: Math.round(c.batchProfitLoss)
+            Batch_PnL_UGX: Math.round(c.batchProfitLoss)
           };
         });
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millRows), 'Maize & Milling');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millRows), 'Production');
 
         const salesRows = state.sales.map(s => {
           const c = calcSale(s);
           return {
             Date: s.date,
-            Item: s.product,
+            SKU: s.product,
             Customer_Route: s.customer,
-            Loaded_Kg: c.loadedKg,
-            Returned_Kg: c.returnedKg,
-            Sold_Kg: c.soldKg,
-            Bags_Used: s.bagsCount || 0,
-            Bag_Cost_UGX: Math.round(c.bagCost),
+            Packagings_Units: c.unitsCount,
+            Calculated_Sold_Kg: c.soldKg,
+            Price_Per_Kg_UGX: c.pricePerKg,
             Gross_Sale_UGX: Math.round(c.grossSale),
             Cash_MoMo_UGX: Math.round(c.cashCollected),
             Days_Expenditures_UGX: Math.round(getExpendituresForDate(s.date)),
             Credit_UGX: Math.round(c.creditAmount)
           };
         });
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), 'Sales & Returns');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), 'Sales');
 
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenditures), 'Expenditures');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.packagingRestocks), 'Packaging');
@@ -2480,47 +2538,49 @@
 
     function computeTotals() {
       let totalRawKg = 0;
-      let totalCleanKg = 0;
+      let totalAfterCleanKg = 0;
+      let totalCleaningLossKg = 0;
       let totalFlourKg = 0;
       let totalBranKg = 0;
+      let totalProductionLossKg = 0;
       let totalMaizeCost = 0;
       let totalPowerCost = 0;
       let totalLabourCost = 0;
+      let totalProdPkgCost = 0;
       let totalBatchCost = 0;
       let totalBatchRevenue = 0;
-      let grossBatchProfitLoss = 0;
+      let rawBatchProfitLoss = 0;
 
       state.millingBatches.forEach(b => {
         const c = calcBatch(b);
         totalRawKg += Number(b.rawKg || 0);
-        totalCleanKg += c.cleanKg;
+        totalAfterCleanKg += c.afterCleanKg;
+        totalCleaningLossKg += c.cleaningLossKg;
         totalFlourKg += Number(b.flourKg || 0);
         totalBranKg += Number(b.branKg || 0);
+        totalProductionLossKg += c.productionLossKg;
         totalMaizeCost += c.maizeCost;
         totalPowerCost += c.powerCost;
         totalLabourCost += c.labourCost;
+        totalProdPkgCost += c.packagingCost;
         totalBatchCost += c.totalBatchCost;
         totalBatchRevenue += c.batchRevenue;
-        grossBatchProfitLoss += c.batchProfitLoss;
+        rawBatchProfitLoss += c.batchProfitLoss;
       });
 
-      let totalLoadedKg = 0;
-      let totalReturnedKg = 0;
+      let totalUnitsSold = 0;
       let totalSoldKg = 0;
       let grossSales = 0;
       let salesCashCollected = 0;
       let salesCreditIssued = 0;
-      let totalSalesPkgCost = 0;
 
       state.sales.forEach(s => {
         const c = calcSale(s);
-        totalLoadedKg += c.loadedKg;
-        totalReturnedKg += c.returnedKg;
+        totalUnitsSold += c.unitsCount;
         totalSoldKg += c.soldKg;
         grossSales += c.grossSale;
         salesCashCollected += c.cashCollected;
         salesCreditIssued += c.creditAmount;
-        totalSalesPkgCost += c.bagCost;
       });
 
       const totalCreditIssued = state.credits.reduce((s, c) => s + Number(c.amount || 0), 0);
@@ -2528,7 +2588,7 @@
       const openCreditBalance = Math.max(0, totalCreditIssued - totalRepayments);
       const totalOpex = state.expenditures.reduce((s, x) => s + Number(x.amount || 0), 0);
 
-      const adjustedBatchProfitLoss = grossBatchProfitLoss - totalSalesPkgCost - totalOpex;
+      const adjustedBatchProfitLoss = rawBatchProfitLoss - totalOpex;
 
       let allanBalanceDue = Number(state.allanOpeningBalance || 0);
       state.supplierTxns.forEach(t => {
@@ -2539,10 +2599,11 @@
       const liveCashDrawer = Number(state.openingCash || 0) + cashCollected - totalOpex;
 
       return {
-        totalRawKg, totalCleanKg, totalFlourKg, totalBranKg,
-        totalMaizeCost, totalPowerCost, totalLabourCost, totalBatchCost,
-        totalBatchRevenue, grossBatchProfitLoss, totalSalesPkgCost,
-        adjustedBatchProfitLoss, totalLoadedKg, totalReturnedKg, totalSoldKg,
+        totalRawKg, totalAfterCleanKg, totalCleaningLossKg,
+        totalFlourKg, totalBranKg, totalProductionLossKg,
+        totalMaizeCost, totalPowerCost, totalLabourCost, totalProdPkgCost,
+        totalBatchCost, totalBatchRevenue, rawBatchProfitLoss,
+        adjustedBatchProfitLoss, totalUnitsSold, totalSoldKg,
         grossSales, salesCashCollected, cashCollected, salesCreditIssued,
         totalCreditIssued, totalRepayments, openCreditBalance, totalOpex,
         allanBalanceDue, liveCashDrawer
@@ -2557,6 +2618,10 @@
         strip.innerHTML = `
           <span>Labour: <strong>${fmt(state.labourRate)} UGX / Clean Kg</strong></span>
           <span class="green-tag">Electricity: <strong>${fmt(state.elecRate)} UGX / Clean Kg</strong></span>
+          <span>5Kg Bag: <strong>${fmt(getBagRate('5kg'))} UGX</strong></span>
+          <span class="green-tag">10Kg Bag: <strong>${fmt(getBagRate('10kg'))} UGX</strong></span>
+          <span>25Kg Bag: <strong>${fmt(getBagRate('25kg'))} UGX</strong></span>
+          <span class="green-tag">50Kg Bag: <strong>${fmt(getBagRate('50kg'))} UGX</strong></span>
         `;
       } else if (state.activeTab === 'packaging') {
         strip.classList.add('visible');
@@ -2588,14 +2653,14 @@
 
       document.getElementById('dashboardKpis').innerHTML = `
         <div class="kpi-card ${pnlCardClass}">
-          <div class="label">Adjusted Batch Profit / Loss</div>
+          <div class="label">Adjusted Production Profit / Loss</div>
           <div class="value ${pnlValClass}">${fmtUgx(t.adjustedBatchProfitLoss)}</div>
-          <div class="sub">After bags (${fmtUgx(t.totalSalesPkgCost)}) &amp; OpEx (${fmtUgx(t.totalOpex)})</div>
+          <div class="sub">After packaging (${fmtUgx(t.totalProdPkgCost)}) &amp; OpEx (${fmtUgx(t.totalOpex)})</div>
         </div>
         <div class="kpi-card green">
           <div class="label">Gross Sales Revenue</div>
           <div class="value">${fmtUgx(t.grossSales)}</div>
-          <div class="sub">Sold: ${fmt(t.totalSoldKg)} Kg (Ret: ${fmt(t.totalReturnedKg)} Kg)</div>
+          <div class="sub">Calc. Sold: ${fmt(t.totalSoldKg)} Kg (${fmt(t.totalUnitsSold)} units)</div>
         </div>
         <div class="kpi-card">
           <div class="label">Actual Cash on Hand</div>
@@ -2611,42 +2676,41 @@
 
       document.getElementById('execSummaryBody').innerHTML = `
         <tr>
-          <td><strong>Adjusted Batch Profit / Loss</strong></td>
-          <td>Batch revenue minus maize, labour, power, sales bags &amp; daily expenses</td>
+          <td><strong>Adjusted Production Profit / Loss</strong></td>
+          <td>Production revenue minus maize, labour, power, packaging &amp; daily expenses</td>
           <td class="num"><span class="${t.adjustedBatchProfitLoss >= 0 ? 'profit-text' : 'loss-text'}">${fmtUgx(t.adjustedBatchProfitLoss)}</span></td>
         </tr>
-        <tr><td>Total Batch Revenue</td><td>Flour + bran value across all batches</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
-        <tr><td>Milling Cost</td><td>Maize + ${fmt(state.labourRate)}/kg labour + ${fmt(state.elecRate)}/kg power</td><td class="num">${fmtUgx(t.totalBatchCost)}</td></tr>
-        <tr><td>Sales-Linked Packaging Cost</td><td>5kg/10kg/25kg/50kg bags used in sales</td><td class="num">${fmtUgx(t.totalSalesPkgCost)}</td></tr>
+        <tr><td>Total Production Revenue</td><td>Flour + bran value at production prices</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
+        <tr><td>Maize + Labour + Power</td><td>Raw maize + ${fmt(state.labourRate)}/kg labour + ${fmt(state.elecRate)}/kg power</td><td class="num">${fmtUgx(t.totalMaizeCost + t.totalLabourCost + t.totalPowerCost)}</td></tr>
+        <tr><td>Production Packaging Cost</td><td>Bags packed during production batches</td><td class="num">${fmtUgx(t.totalProdPkgCost)}</td></tr>
         <tr><td>Daily Operational Expenditures</td><td>Fuel, food, allowances &amp; route costs</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
-        <tr><td>Gross Sales Revenue</td><td>Net sold weight × unit price</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
+        <tr><td>Gross Sales Revenue</td><td>Calculated sold kg × entered price</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
         <tr><td>Remaining Customer Credit</td><td>Issued minus repayments</td><td class="num">${fmtUgx(t.openCreditBalance)}</td></tr>
         <tr><td><strong>ALLAN Supplier Balance</strong></td><td>Opening + credit supply − paid</td><td class="num"><strong>${fmtUgx(t.allanBalanceDue)}</strong></td></tr>
       `;
 
       document.getElementById('execOpsBody').innerHTML = `
         <tr><td>Raw Maize Processed</td><td>${state.millingBatches.length} batch(es)</td><td class="num">${fmt(t.totalRawKg)} Kg</td></tr>
-        <tr><td>Cleaned Maize</td><td>After cleaning loss</td><td class="num">${fmt(t.totalCleanKg)} Kg</td></tr>
-        <tr><td>Flour Produced</td><td>Milled flour output</td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
-        <tr><td>Bran Produced</td><td>Milled bran output</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
-        <tr><td>Loaded / Returned / Sold</td><td>${fmt(t.totalLoadedKg)} / ${fmt(t.totalReturnedKg)} Kg</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
+        <tr><td>Maize After Clean</td><td>Cleaned grain weight</td><td class="num">${fmt(t.totalAfterCleanKg)} Kg</td></tr>
+        <tr><td>Cleaning Loss</td><td>Raw minus after clean</td><td class="num">${fmt(t.totalCleaningLossKg)} Kg</td></tr>
+        <tr><td>Production Loss</td><td>After clean minus (flour + bran)</td><td class="num">${fmt(t.totalProductionLossKg)} Kg</td></tr>
+        <tr><td>Calculated Sold Weight</td><td>${fmt(t.totalUnitsSold)} packagings/units sold</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
       `;
 
       const salesGrowth = state.mtdReference.lmtdSales > 0
         ? (((t.grossSales || state.mtdReference.mtdSales) - state.mtdReference.lmtdSales) / state.mtdReference.lmtdSales) * 100
         : 0;
-      const retPct = t.totalLoadedKg > 0 ? (t.totalReturnedKg / t.totalLoadedKg) * 100 : 0;
 
       document.getElementById('momKpis').innerHTML = `
         <div class="kpi-card ${pnlCardClass}">
-          <div class="label">Adjusted Batch Profit / Loss</div>
+          <div class="label">Adjusted Production Profit / Loss</div>
           <div class="value ${pnlValClass}">${fmtUgx(t.adjustedBatchProfitLoss)}</div>
-          <div class="sub">After bags &amp; daily route expenditures</div>
+          <div class="sub">After packaging &amp; daily route expenditures</div>
         </div>
         <div class="kpi-card green">
-          <div class="label">Net Sold Quantity</div>
+          <div class="label">Calculated Sold Stock</div>
           <div class="value">${fmt(t.totalSoldKg)} Kg</div>
-          <div class="sub">Loaded ${fmt(t.totalLoadedKg)} Kg − Returned ${fmt(t.totalReturnedKg)} Kg</div>
+          <div class="sub">${fmt(t.totalUnitsSold)} packagings / units</div>
         </div>
         <div class="kpi-card">
           <div class="label">Actual Cash on Hand</div>
@@ -2654,15 +2718,15 @@
           <div class="sub">Net after ${fmtUgx(t.totalOpex)} expenditures</div>
         </div>
         <div class="kpi-card amber">
-          <div class="label">Return Rate</div>
-          <div class="value">${retPct.toFixed(1)}%</div>
-          <div class="sub">${fmt(t.totalReturnedKg)} Kg returned</div>
+          <div class="label">Total Production Loss</div>
+          <div class="value">${fmt(t.totalProductionLossKg)} Kg</div>
+          <div class="sub">Cleaning loss: ${fmt(t.totalCleaningLossKg)} Kg</div>
         </div>
       `;
 
       document.getElementById('momTableBody').innerHTML = `
         <tr>
-          <td>Adjusted Batch Profit / Loss (UGX)</td>
+          <td>Adjusted Production Profit / Loss (UGX)</td>
           <td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td>
           <td class="num">—</td>
           <td class="num">—</td>
@@ -2670,12 +2734,12 @@
           <td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td>
         </tr>
         <tr>
-          <td>Sales-Linked Packaging Cost (UGX)</td>
-          <td class="num">${fmtUgx(t.totalSalesPkgCost)}</td>
+          <td>Production Packaging Cost (UGX)</td>
+          <td class="num">${fmtUgx(t.totalProdPkgCost)}</td>
           <td class="num">—</td>
           <td class="num">—</td>
           <td class="num">—</td>
-          <td class="num">${fmtUgx(t.totalSalesPkgCost)}</td>
+          <td class="num">${fmtUgx(t.totalProdPkgCost)}</td>
         </tr>
         <tr>
           <td>Daily Route Expenditures (UGX)</td>
@@ -2686,7 +2750,7 @@
           <td class="num">${fmtUgx(t.totalOpex)}</td>
         </tr>
         <tr>
-          <td>Net Sold Stock (Kg)</td>
+          <td>Calculated Sold Stock (Kg)</td>
           <td class="num">${fmt(t.totalSoldKg)}</td>
           <td class="num">${fmt(state.mtdReference.lmtdFlourKg)}</td>
           <td class="num">${fmt(t.totalSoldKg - state.mtdReference.lmtdFlourKg)}</td>
@@ -2694,7 +2758,7 @@
           <td class="num">${fmt(t.totalSoldKg)} Kg</td>
         </tr>
         <tr>
-          <td>Gross Revenue (UGX)</td>
+          <td>Gross Sales Revenue (UGX)</td>
           <td class="num">${fmtUgx(t.grossSales)}</td>
           <td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td>
           <td class="num">${fmtUgx(t.grossSales - state.mtdReference.lmtdSales)}</td>
@@ -2706,19 +2770,21 @@
       document.getElementById('millingTableBody').innerHTML = state.millingBatches.map(b => {
         const c = calcBatch(b);
         const cls = c.batchProfitLoss >= 0 ? 'profit-text' : 'loss-text';
+        const prodLossCls = c.productionLossKg > 0 ? 'loss-text' : '';
         return `
           <tr>
             <td><strong>${b.batchId}</strong></td>
             <td>${b.date}</td>
             <td>ALLAN</td>
             <td class="num">${fmt(b.rawKg)}</td>
-            <td class="num">${fmt(c.cleanKg)}</td>
-            <td class="num">${fmt(b.flourKg)}</td>
-            <td class="num">${fmt(b.branKg)}</td>
+            <td class="num">${fmt(c.afterCleanKg)}</td>
+            <td class="num">${fmt(c.cleaningLossKg)}</td>
+            <td class="num">${fmt(c.totalOutputKg)}</td>
+            <td class="num"><span class="${prodLossCls}">${fmt(c.productionLossKg)}</span></td>
             <td class="num">${fmt(c.maizeCost)}</td>
             <td class="num">${fmt(c.labourCost)}</td>
             <td class="num">${fmt(c.powerCost)}</td>
-            <td class="num"><small style="color:var(--muted)">In Sales</small></td>
+            <td class="num">${fmt(c.packagingCost)}</td>
             <td class="num">${fmt(c.batchRevenue)}</td>
             <td class="num"><span class="${cls}">${fmtUgx(c.batchProfitLoss)}</span></td>
             <td>
@@ -2746,9 +2812,9 @@
           <div class="sub">Opening + Collections − Expenditures</div>
         </div>
         <div class="kpi-card amber">
-          <div class="label">Total Bag Cost (Sales-Linked)</div>
-          <div class="value">${fmtUgx(t.totalSalesPkgCost)}</div>
-          <div class="sub">Deducted in Adjusted Batch P&amp;L</div>
+          <div class="label">Calculated Sold Weight</div>
+          <div class="value">${fmt(t.totalSoldKg)} Kg</div>
+          <div class="sub">Across ${fmt(t.totalUnitsSold)} packagings / units</div>
         </div>
       `;
 
@@ -2776,11 +2842,9 @@
           <tr>
             <td>${s.date}</td>
             <td><strong>${s.product}</strong>${s.customer ? `<br><small style="color:var(--muted)">${s.customer}</small>` : ''}</td>
-            <td class="num">${fmt(c.loadedKg)}</td>
-            <td class="num">${fmt(c.returnedKg)}</td>
+            <td class="num">${fmt(c.unitsCount)}</td>
             <td class="num"><strong>${fmt(c.soldKg)}</strong></td>
-            <td class="num">${fmt(s.bagsCount || 0)}</td>
-            <td class="num">${fmt(c.bagCost)}</td>
+            <td class="num">${fmt(c.pricePerKg)}</td>
             <td class="num">${fmt(c.grossSale)}</td>
             <td class="num">${fmt(c.cashCollected)}</td>
             <td class="num">${fmt(rowExp)}</td>
@@ -2837,9 +2901,11 @@
       `).join('');
 
       const usedBySize = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
-      state.sales.forEach(s => {
-        const sz = getBagSizeFromProduct(s.product);
-        if (sz) usedBySize[sz] += Number(s.bagsCount || 0);
+      state.millingBatches.forEach(b => {
+        usedBySize['5kg'] += Number(b.pkg5 || 0);
+        usedBySize['10kg'] += Number(b.pkg10 || 0);
+        usedBySize['25kg'] += Number(b.pkg25 || 0);
+        usedBySize['50kg'] += Number(b.pkg50 || 0);
       });
 
       document.getElementById('pkgSummaryBody').innerHTML = ['5kg', '10kg', '25kg', '50kg'].map(sz => {
