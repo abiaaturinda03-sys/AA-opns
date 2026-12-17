@@ -423,6 +423,17 @@
       border-radius: 8px;
     }
 
+    .sale-sku-row {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr 0.85fr 0.8fr 0.95fr 1.1fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 11px;
+      background: #f8fbfe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
     .calc-preview {
       background: linear-gradient(90deg, #f0f9ff 0%, #f0fdf4 100%);
       border: 1.5px dashed var(--brand-blue);
@@ -580,12 +591,16 @@
       transform: translateY(0);
     }
 
+    @media (max-width: 960px) {
+      .sale-sku-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
     @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
       header.app-header { padding: 12px 14px; }
       .nav-tabs { gap: 6px; padding: 8px; }
       .tab-btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 9px 10px; font-size: 0.78rem; }
-      .opex-row { grid-template-columns: 1fr; }
+      .opex-row, .sale-sku-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -811,59 +826,35 @@
       </div>
     </section>
 
-    <!-- 4. SALES & RECEIVABLES -->
+    <!-- 4. SALES & RECEIVABLES (MULTI-SKU BATCH ENTRY) -->
     <section id="tab-sales" class="tab-panel">
       <div class="kpi-grid" id="salesKpis"></div>
 
       <div class="card">
-        <h2>Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections</h2>
-        <form id="saleForm" onsubmit="handleSaleSubmit(event)">
+        <h2>
+          Daily Sales, Loaded / Sold / Returned Stock &amp; Cash Collections
+          <span class="badge badge-blue" id="saleDraftBadge">1 SKU Row Ready</span>
+        </h2>
+        <form id="saleForm" onsubmit="handleSaleBatchSubmit(event)">
           <input type="hidden" id="saleEditId" value="" />
-          <div class="form-grid">
+          <div class="form-grid" style="max-width: 560px; margin-bottom: 12px;">
             <div class="form-group">
-              <label for="saleDate">Date</label>
+              <label for="saleDate">Date (Applies to all SKU rows below)</label>
               <input type="date" id="saleDate" required onchange="updateSalePreview()" />
             </div>
             <div class="form-group">
-              <label for="saleProduct">Item / Channel</label>
-              <select id="saleProduct" onchange="updateSalePreview()">
-                <option value="Maize Flour (5Kg Bags)">Maize Flour (5Kg Bags)</option>
-                <option value="Maize Flour (10Kg Bags)">Maize Flour (10Kg Bags)</option>
-                <option value="Maize Flour (25Kg Bags)">Maize Flour (25Kg Bags)</option>
-                <option value="Maize Flour (50Kg Bags)">Maize Flour (50Kg Bags)</option>
-                <option value="Maize Bran (Bulk Kg)">Maize Bran (Bulk Kg)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="saleLoadedKg">Loaded Qty (Kg)</label>
-              <input type="number" id="saleLoadedKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleReturnedKg">Returned Qty (Kg)</label>
-              <input type="number" id="saleReturnedKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleBagsCount">Bags / Units Used</label>
-              <input type="number" id="saleBagsCount" step="1" min="0" value="" placeholder="0" oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="salePricePerKg">Unit Price / Kg (UGX)</label>
-              <input type="number" id="salePricePerKg" step="1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleCashCollected">Cash / MoMo Collected (UGX)</label>
-              <input type="number" id="saleCashCollected" step="1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
-            </div>
-            <div class="form-group">
-              <label for="saleCustomer">Customer / Route Note</label>
+              <label for="saleCustomer">Customer / Route Note (Applies to batch)</label>
               <input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" />
             </div>
           </div>
 
+          <div id="saleSkuRowsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
           <div class="calc-preview" id="salePreview"></div>
 
           <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="submit" class="btn btn-secondary" id="saleSubmitBtn">Save Sales Entry</button>
+            <button type="button" class="btn btn-light" id="addSaleSkuBtn" onclick="addSaleSkuRow()">+ Add Another SKU (5kg, 10kg, 25kg, 50kg, Bran)</button>
+            <button type="submit" class="btn btn-secondary" id="saleSubmitBtn">Save All Sales Entries</button>
             <button type="button" class="btn btn-light" onclick="resetSaleForm()">Clear Form</button>
           </div>
         </form>
@@ -1316,6 +1307,14 @@
       '25kg': 860,
       '50kg': 1250
     };
+
+    const SALE_SKU_OPTIONS = [
+      'Maize Flour (5Kg Bags)',
+      'Maize Flour (10Kg Bags)',
+      'Maize Flour (25Kg Bags)',
+      'Maize Flour (50Kg Bags)',
+      'Maize Bran (Bulk Kg)'
+    ];
 
     const OPEX_CATEGORIES = [
       'Fuel',
@@ -1823,65 +1822,182 @@
       return { loadedKg, returnedKg, soldKg, returnPct, grossSale, cashCollected, creditAmount, bagCost };
     }
 
+    /* Multi-SKU batch sales functions */
+    function buildSaleSkuOptions(selected = 'Maize Flour (5Kg Bags)') {
+      return SALE_SKU_OPTIONS.map(sku =>
+        `<option value="${sku}" ${sku === selected ? 'selected' : ''}>${sku}</option>`
+      ).join('');
+    }
+
+    function addSaleSkuRow(data = {}) {
+      const container = document.getElementById('saleSkuRowsContainer');
+      if (!container) return;
+
+      const rowCount = container.children.length;
+      const defaultSku = data.product || SALE_SKU_OPTIONS[rowCount % SALE_SKU_OPTIONS.length] || SALE_SKU_OPTIONS[0];
+
+      const row = document.createElement('div');
+      row.className = 'sale-sku-row';
+      row.innerHTML = `
+        <div class="form-group">
+          <label>SKU / Item</label>
+          <select class="sku-product" onchange="updateSalePreview()">
+            ${buildSaleSkuOptions(defaultSku)}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Loaded (Kg)</label>
+          <input type="number" class="sku-loaded" step="0.1" min="0" value="${data.loadedKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Returned (Kg)</label>
+          <input type="number" class="sku-returned" step="0.1" min="0" value="${data.returnedKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Bags Used</label>
+          <input type="number" class="sku-bags" step="1" min="0" value="${data.bagsCount ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Price / Kg (UGX)</label>
+          <input type="number" class="sku-price" step="1" min="0" value="${data.pricePerKg ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+        </div>
+        <div class="form-group">
+          <label>Cash/MoMo (UGX)</label>
+          <input type="number" class="sku-cash" step="1" min="0" value="${data.cashCollected ?? ''}" placeholder="0" oninput="updateSalePreview()" />
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleSkuRow(this)" title="Remove SKU row">Remove</button>
+      `;
+      container.appendChild(row);
+      updateSalePreview();
+    }
+
+    function removeSaleSkuRow(btn) {
+      const container = document.getElementById('saleSkuRowsContainer');
+      if (!container) return;
+      const row = btn.closest('.sale-sku-row');
+      if (row) row.remove();
+      if (container.children.length === 0) {
+        addSaleSkuRow();
+      }
+      updateSalePreview();
+    }
+
+    function collectSaleDraftRows() {
+      const rows = Array.from(document.querySelectorAll('#saleSkuRowsContainer .sale-sku-row'));
+      return rows.map(r => {
+        const product = r.querySelector('.sku-product')?.value || SALE_SKU_OPTIONS[0];
+        const loadedKg = Number(r.querySelector('.sku-loaded')?.value || 0);
+        const returnedKg = Number(r.querySelector('.sku-returned')?.value || 0);
+        const bagsCount = Number(r.querySelector('.sku-bags')?.value || 0);
+        const pricePerKg = Number(r.querySelector('.sku-price')?.value || 0);
+        const cashCollected = Number(r.querySelector('.sku-cash')?.value || 0);
+        return { product, loadedKg, returnedKg, bagsCount, pricePerKg, cashCollected };
+      });
+    }
+
     function updateSalePreview() {
       const dateStr = document.getElementById('saleDate').value;
-      const product = document.getElementById('saleProduct').value;
-      const loadedKg = Number(document.getElementById('saleLoadedKg').value || 0);
-      const returnedKg = Number(document.getElementById('saleReturnedKg').value || 0);
-      const bagsCount = Number(document.getElementById('saleBagsCount').value || 0);
-      const pricePerKg = Number(document.getElementById('salePricePerKg').value || 0);
-      const cashCollected = Number(document.getElementById('saleCashCollected').value || 0);
+      const draftRows = collectSaleDraftRows();
 
-      const c = calcSale({ product, loadedKg, returnedKg, bagsCount, pricePerKg, cashCollected });
+      let totalSold = 0;
+      let totalBagCost = 0;
+      let totalGross = 0;
+      let totalCash = 0;
+      let totalCredit = 0;
+      let activeRowCount = 0;
+
+      draftRows.forEach(item => {
+        const c = calcSale(item);
+        if (item.loadedKg > 0 || item.bagsCount > 0 || item.cashCollected > 0 || item.pricePerKg > 0) {
+          activeRowCount++;
+        }
+        totalSold += c.soldKg;
+        totalBagCost += c.bagCost;
+        totalGross += c.grossSale;
+        totalCash += c.cashCollected;
+        totalCredit += c.creditAmount;
+      });
+
+      const badge = document.getElementById('saleDraftBadge');
+      if (badge) {
+        badge.textContent = `${draftRows.length} SKU ${draftRows.length === 1 ? 'Row' : 'Rows'} Ready`;
+      }
+
       const dayExp = getExpendituresForDate(dateStr);
-      const netCashToday = c.cashCollected - dayExp;
+      const netCashToday = totalCash - dayExp;
 
       document.getElementById('salePreview').innerHTML = `
-        <span>Sold: <strong>${fmt(c.soldKg)} Kg</strong></span>
-        <span>Bag Cost: <strong>${fmtUgx(c.bagCost)}</strong></span>
-        <span>Gross Sale: <strong>${fmtUgx(c.grossSale)}</strong></span>
-        <span>Cash/MoMo: <strong>${fmtUgx(c.cashCollected)}</strong></span>
+        <span>SKU Rows: <strong>${activeRowCount} active / ${draftRows.length} total</strong></span>
+        <span>Total Sold: <strong>${fmt(totalSold)} Kg</strong></span>
+        <span>Total Bag Cost: <strong>${fmtUgx(totalBagCost)}</strong></span>
+        <span>Total Gross Sale: <strong>${fmtUgx(totalGross)}</strong></span>
+        <span>Total Cash/MoMo: <strong>${fmtUgx(totalCash)}</strong></span>
         <span>Day's Exp. (${dateStr || 'selected'}): <strong>${fmtUgx(dayExp)}</strong></span>
         <span>Net Cash (After Exp.): <strong class="${netCashToday >= 0 ? 'pnl-pos' : 'pnl-neg'}">${fmtUgx(netCashToday)}</strong></span>
-        <span>Credit: <strong>${fmtUgx(c.creditAmount)}</strong></span>
+        <span>Total Credit: <strong>${fmtUgx(totalCredit)}</strong></span>
       `;
     }
 
-    function handleSaleSubmit(e) {
+    function handleSaleBatchSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('saleEditId').value;
-      const entry = {
-        id: editId || ('sl-' + Date.now()),
-        date: document.getElementById('saleDate').value,
-        product: document.getElementById('saleProduct').value,
-        loadedKg: Number(document.getElementById('saleLoadedKg').value || 0),
-        returnedKg: Number(document.getElementById('saleReturnedKg').value || 0),
-        bagsCount: Number(document.getElementById('saleBagsCount').value || 0),
-        pricePerKg: Number(document.getElementById('salePricePerKg').value || 0),
-        cashCollected: Number(document.getElementById('saleCashCollected').value || 0),
-        customer: document.getElementById('saleCustomer').value.trim()
-      };
+      const date = document.getElementById('saleDate').value;
+      const customer = document.getElementById('saleCustomer').value.trim();
+      const draftRows = collectSaleDraftRows();
 
-      const saveFn = () => {
-        if (editId) {
-          const idx = state.sales.findIndex(x => x.id === editId);
-          if (idx >= 0) state.sales[idx] = entry;
-          addAudit(`Updated sales entry (${entry.product})`);
-        } else {
-          state.sales.unshift(entry);
-          addAudit(`Recorded sale ${entry.product} (${entry.bagsCount} bags)`);
-        }
-        saveState();
-        resetSaleForm();
-        renderAll();
-        showToast('Sales entry saved.');
-      };
+      const validRows = draftRows.filter(item =>
+        item.loadedKg > 0 || item.returnedKg > 0 || item.bagsCount > 0 || item.pricePerKg > 0 || item.cashCollected > 0
+      );
+
+      if (validRows.length === 0) {
+        alert('Please enter quantities, price, or cash collected for at least one SKU row.');
+        return;
+      }
 
       if (editId) {
-        requirePassword('Verify Edit', 'Enter your password to edit this sales record.', saveFn);
-      } else {
-        saveFn();
+        const first = validRows[0];
+        const updatedEntry = {
+          id: editId,
+          date,
+          product: first.product,
+          loadedKg: first.loadedKg,
+          returnedKg: first.returnedKg,
+          bagsCount: first.bagsCount,
+          pricePerKg: first.pricePerKg,
+          cashCollected: first.cashCollected,
+          customer
+        };
+        requirePassword('Verify Edit', 'Enter your password to edit this sales record.', () => {
+          const idx = state.sales.findIndex(x => x.id === editId);
+          if (idx >= 0) state.sales[idx] = updatedEntry;
+          addAudit(`Updated sales entry (${updatedEntry.product})`);
+          saveState();
+          resetSaleForm();
+          renderAll();
+          showToast('Sales entry updated.');
+        });
+        return;
       }
+
+      const newEntries = validRows.map((item, idx) => ({
+        id: 'sl-' + Date.now() + '-' + idx,
+        date,
+        product: item.product,
+        loadedKg: item.loadedKg,
+        returnedKg: item.returnedKg,
+        bagsCount: item.bagsCount,
+        pricePerKg: item.pricePerKg,
+        cashCollected: item.cashCollected,
+        customer
+      }));
+
+      newEntries.reverse().forEach(entry => state.sales.unshift(entry));
+      const skuSummary = validRows.map(r => r.product).join(', ');
+      addAudit(`Logged ${newEntries.length} SKU sale(s) [${skuSummary}] for ${date}`);
+      saveState();
+      resetSaleForm();
+      renderAll();
+      showToast(`Saved ${newEntries.length} SKU sales entry(s).`);
     }
 
     function editSaleEntry(id) {
@@ -1890,13 +2006,11 @@
       requirePassword('Verify Edit', 'Enter your password to edit this sales record.', () => {
         document.getElementById('saleEditId').value = s.id;
         document.getElementById('saleDate').value = s.date;
-        document.getElementById('saleProduct').value = s.product;
-        document.getElementById('saleLoadedKg').value = s.loadedKg;
-        document.getElementById('saleReturnedKg').value = s.returnedKg;
-        document.getElementById('saleBagsCount').value = s.bagsCount || 0;
-        document.getElementById('salePricePerKg').value = s.pricePerKg;
-        document.getElementById('saleCashCollected').value = s.cashCollected;
         document.getElementById('saleCustomer').value = s.customer || '';
+        const container = document.getElementById('saleSkuRowsContainer');
+        container.innerHTML = '';
+        addSaleSkuRow(s);
+        document.getElementById('addSaleSkuBtn').style.display = 'none';
         document.getElementById('saleSubmitBtn').textContent = 'Update Sales Entry';
         updateSalePreview();
         document.getElementById('saleForm').scrollIntoView({ behavior: 'smooth' });
@@ -1916,13 +2030,15 @@
     function resetSaleForm() {
       document.getElementById('saleEditId').value = '';
       document.getElementById('saleDate').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('saleLoadedKg').value = '';
-      document.getElementById('saleReturnedKg').value = '';
-      document.getElementById('saleBagsCount').value = '';
-      document.getElementById('salePricePerKg').value = '';
-      document.getElementById('saleCashCollected').value = '';
       document.getElementById('saleCustomer').value = '';
-      document.getElementById('saleSubmitBtn').textContent = 'Save Sales Entry';
+      const container = document.getElementById('saleSkuRowsContainer');
+      if (container) {
+        container.innerHTML = '';
+        addSaleSkuRow();
+      }
+      const addBtn = document.getElementById('addSaleSkuBtn');
+      if (addBtn) addBtn.style.display = '';
+      document.getElementById('saleSubmitBtn').textContent = 'Save All Sales Entries';
       updateSalePreview();
     }
 
@@ -2900,6 +3016,7 @@
     }
 
     resetOpexRows();
+    resetSaleForm();
     renderAll();
     initRealtimeSync();
   </script>
