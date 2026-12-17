@@ -202,7 +202,6 @@
       overflow: visible;
     }
 
-    /* Contextual Rate Strip (shown only on Milling & Packaging tabs) */
     .rate-strip {
       display: none;
       background: linear-gradient(90deg, rgba(0, 137, 207, 0.09), rgba(0, 138, 62, 0.09));
@@ -230,7 +229,6 @@
       color: var(--brand-green-dark);
     }
 
-    /* Attractive Pill/Card Navigation Tabs */
     .nav-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -592,7 +590,7 @@
   </style>
 </head>
 <body>
-  <!-- GATEKEEPER PASSWORD SCREEN (NO PUBLIC HINT) -->
+  <!-- GATEKEEPER PASSWORD SCREEN -->
   <div class="gatekeeper-screen" id="gatekeeperScreen">
     <div class="gatekeeper-card">
       <div class="gatekeeper-banner">
@@ -656,7 +654,6 @@
       <button type="button" class="tab-btn" data-tab="settings" id="nav-settings" onclick="switchTab('settings')"><span class="tab-dot"></span>Control &amp; Settings</button>
     </nav>
 
-    <!-- Shown only on Maize & Milling and Packaging Inventory tabs -->
     <div class="rate-strip" id="activeRatesStrip"></div>
 
     <!-- 1. EXECUTIVE DASHBOARD -->
@@ -728,7 +725,7 @@
           <div class="form-grid">
             <div class="form-group">
               <label for="millBatchId">Batch ID</label>
-              <input type="text" id="millBatchId" placeholder="e.g. MM-003" required />
+              <input type="text" id="millBatchId" placeholder="e.g. MM-001" required />
             </div>
             <div class="form-group">
               <label for="millDate">Date</label>
@@ -742,31 +739,31 @@
             </div>
             <div class="form-group">
               <label for="millRawKg">Raw Maize Bought (Kg)</label>
-              <input type="number" id="millRawKg" step="0.1" min="0" value="1000" required oninput="updateMillingPreview()" />
+              <input type="number" id="millRawKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millLossKg">Cleaning Loss (Kg)</label>
-              <input type="number" id="millLossKg" step="0.1" min="0" value="50" required oninput="updateMillingPreview()" />
+              <input type="number" id="millLossKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millPriceKg">Buying Price / Kg (UGX)</label>
-              <input type="number" id="millPriceKg" step="1" min="0" value="1350" required oninput="updateMillingPreview()" />
+              <input type="number" id="millPriceKg" step="1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millFlourKg">Flour Produced (Kg)</label>
-              <input type="number" id="millFlourKg" step="0.1" min="0" value="560" required oninput="updateMillingPreview()" />
+              <input type="number" id="millFlourKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millBranKg">Bran Produced (Kg)</label>
-              <input type="number" id="millBranKg" step="0.1" min="0" value="360" required oninput="updateMillingPreview()" />
+              <input type="number" id="millBranKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millFlourPriceKg">Flour Selling Price / Kg (UGX)</label>
-              <input type="number" id="millFlourPriceKg" step="1" min="0" value="2600" required oninput="updateMillingPreview()" />
+              <input type="number" id="millFlourPriceKg" step="1" min="0" value="" placeholder="2600" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millBranPriceKg">Bran Selling Price / Kg (UGX)</label>
-              <input type="number" id="millBranPriceKg" step="1" min="0" value="1200" required oninput="updateMillingPreview()" />
+              <input type="number" id="millBranPriceKg" step="1" min="0" value="" placeholder="1200" required oninput="updateMillingPreview()" />
             </div>
             <div class="form-group">
               <label for="millPaymentType">ALLAN Supply Terms</label>
@@ -839,23 +836,23 @@
             </div>
             <div class="form-group">
               <label for="saleLoadedKg">Loaded Qty (Kg)</label>
-              <input type="number" id="saleLoadedKg" step="0.1" min="0" value="500" required oninput="updateSalePreview()" />
+              <input type="number" id="saleLoadedKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="saleReturnedKg">Returned Qty (Kg)</label>
-              <input type="number" id="saleReturnedKg" step="0.1" min="0" value="25" required oninput="updateSalePreview()" />
+              <input type="number" id="saleReturnedKg" step="0.1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="saleBagsCount">Bags / Units Used</label>
-              <input type="number" id="saleBagsCount" step="1" min="0" value="50" oninput="updateSalePreview()" />
+              <input type="number" id="saleBagsCount" step="1" min="0" value="" placeholder="0" oninput="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="salePricePerKg">Unit Price / Kg (UGX)</label>
-              <input type="number" id="salePricePerKg" step="1" min="0" value="2600" required oninput="updateSalePreview()" />
+              <input type="number" id="salePricePerKg" step="1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="saleCashCollected">Cash / MoMo Collected (UGX)</label>
-              <input type="number" id="saleCashCollected" step="1" min="0" value="1000000" required oninput="updateSalePreview()" />
+              <input type="number" id="saleCashCollected" step="1" min="0" value="" placeholder="0" required oninput="updateSalePreview()" />
             </div>
             <div class="form-group">
               <label for="saleCustomer">Customer / Route Note</label>
@@ -912,11 +909,11 @@
               </div>
               <div class="form-group">
                 <label for="credCustomer">Customer Name</label>
-                <input type="text" id="credCustomer" placeholder="e.g. Nyendo Wholesale" required />
+                <input type="text" id="credCustomer" placeholder="Customer name" required />
               </div>
               <div class="form-group">
                 <label for="credAmount">Credit Amount (UGX)</label>
-                <input type="number" id="credAmount" step="1" min="1" required />
+                <input type="number" id="credAmount" step="1" min="1" placeholder="0" required />
               </div>
               <div class="form-group">
                 <label for="credDueDate">Due Date</label>
@@ -943,7 +940,7 @@
               </div>
               <div class="form-group">
                 <label for="repayAmount">Amount Paid (UGX)</label>
-                <input type="number" id="repayAmount" step="1" min="1" required />
+                <input type="number" id="repayAmount" step="1" min="1" placeholder="0" required />
               </div>
               <div class="form-group">
                 <label for="repayMode">Payment Mode</label>
@@ -984,7 +981,7 @@
       </div>
     </section>
 
-    <!-- 6. EXPENDITURES (MULTI-ITEM BATCH ENTRY) -->
+    <!-- 6. EXPENDITURES -->
     <section id="tab-expenditures" class="tab-panel">
       <div class="card">
         <h2>
@@ -1075,7 +1072,7 @@
             </div>
             <div class="form-group">
               <label for="pkgQty">Bags Received</label>
-              <input type="number" id="pkgQty" step="1" min="1" required />
+              <input type="number" id="pkgQty" step="1" min="1" placeholder="0" required />
             </div>
             <div class="form-group">
               <label for="pkgUnitCost">Unit Cost (UGX)</label>
@@ -1118,7 +1115,7 @@
             </div>
             <div class="form-group">
               <label for="supAmount">Amount (UGX)</label>
-              <input type="number" id="supAmount" step="1" min="1" required />
+              <input type="number" id="supAmount" step="1" min="1" placeholder="0" required />
             </div>
             <div class="form-group">
               <label for="supMode">Payment Mode</label>
@@ -1208,11 +1205,11 @@
             </div>
             <div class="form-group">
               <label for="cfgOpeningCash">Opening Cash at Hand (UGX)</label>
-              <input type="number" id="cfgOpeningCash" step="1" value="4850000" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgOpeningCash" step="1" value="0" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
               <label for="cfgAllanOpening">ALLAN Opening Balance (UGX)</label>
-              <input type="number" id="cfgAllanOpening" step="1" value="10427210" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgAllanOpening" step="1" value="0" onchange="updateRatesFromSettings()" />
             </div>
           </div>
 
@@ -1222,19 +1219,19 @@
           <div class="form-grid">
             <div class="form-group">
               <label for="cfgOpenPkg5">5Kg Bags Opening Stock</label>
-              <input type="number" id="cfgOpenPkg5" step="1" min="0" value="600" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgOpenPkg5" step="1" min="0" value="0" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
               <label for="cfgOpenPkg10">10Kg Bags Opening Stock</label>
-              <input type="number" id="cfgOpenPkg10" step="1" min="0" value="450" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgOpenPkg10" step="1" min="0" value="0" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
               <label for="cfgOpenPkg25">25Kg Bags Opening Stock</label>
-              <input type="number" id="cfgOpenPkg25" step="1" min="0" value="300" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgOpenPkg25" step="1" min="0" value="0" onchange="updateRatesFromSettings()" />
             </div>
             <div class="form-group">
               <label for="cfgOpenPkg50">50Kg Bags Opening Stock</label>
-              <input type="number" id="cfgOpenPkg50" step="1" min="0" value="220" onchange="updateRatesFromSettings()" />
+              <input type="number" id="cfgOpenPkg50" step="1" min="0" value="0" onchange="updateRatesFromSettings()" />
             </div>
           </div>
         </div>
@@ -1311,7 +1308,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'aa_distributors_tracker_v2026_r4';
+    const STORAGE_KEY = 'aa_distributors_tracker_v2026_fresh';
 
     const DEFAULT_BAG_COSTS = {
       '5kg': 600,
@@ -1349,162 +1346,30 @@
         '25kg': 860,
         '50kg': 1250
       },
-      openingCash: 4850000,
-      openingFlourKg: 3200,
-      openingBranKg: 1450,
-      allanOpeningBalance: 10427210,
+      openingCash: 0,
+      openingFlourKg: 0,
+      openingBranKg: 0,
+      allanOpeningBalance: 0,
       openingPackaging: {
-        '5kg': 600,
-        '10kg': 450,
-        '25kg': 300,
-        '50kg': 220
+        '5kg': 0,
+        '10kg': 0,
+        '25kg': 0,
+        '50kg': 0
       },
       mtdReference: {
-        mtdSales: 21340000,
-        lmtdSales: 18450000,
-        mtdFlourKg: 9700,
-        lmtdFlourKg: 8386
+        mtdSales: 0,
+        lmtdSales: 0,
+        mtdFlourKg: 0,
+        lmtdFlourKg: 0
       },
-      millingBatches: [
-        {
-          id: 'mb-1',
-          batchId: 'MM-001',
-          date: '2026-11-26',
-          supplier: 'ALLAN',
-          rawKg: 5886,
-          lossKg: 283,
-          priceKg: 1370,
-          flourKg: 3232,
-          branKg: 2326.7,
-          flourPriceKg: 2600,
-          branPriceKg: 1200,
-          paymentType: 'Credit Delivery'
-        },
-        {
-          id: 'mb-2',
-          batchId: 'MM-002',
-          date: '2026-11-30',
-          supplier: 'ALLAN',
-          rawKg: 3255,
-          lossKg: 72.6,
-          priceKg: 1300,
-          flourKg: 1862,
-          branKg: 1284.5,
-          flourPriceKg: 2600,
-          branPriceKg: 1200,
-          paymentType: 'Credit Delivery'
-        }
-      ],
-      sales: [
-        {
-          id: 'sl-1',
-          date: '2026-12-08',
-          product: 'Maize Flour (10Kg Bags)',
-          loadedKg: 1500,
-          returnedKg: 45,
-          bagsCount: 145,
-          pricePerKg: 2600,
-          cashCollected: 3783000,
-          customer: 'Masaka Route'
-        },
-        {
-          id: 'sl-2',
-          date: '2026-12-09',
-          product: 'Maize Flour (25Kg Bags)',
-          loadedKg: 420,
-          returnedKg: 25,
-          bagsCount: 16,
-          pricePerKg: 2600,
-          cashCollected: 1027000,
-          customer: 'Kyengera Route'
-        }
-      ],
-      credits: [
-        {
-          id: 'cr-1',
-          date: '2026-12-06',
-          customer: 'Nyendo Wholesale',
-          amount: 1760000,
-          dueDate: '2026-12-16'
-        },
-        {
-          id: 'cr-2',
-          date: '2026-12-09',
-          customer: 'Buwama Depot',
-          amount: 1100000,
-          dueDate: '2026-12-19'
-        }
-      ],
-      repayments: [
-        {
-          id: 'rp-1',
-          creditId: 'cr-1',
-          date: '2026-12-08',
-          amount: 760000,
-          mode: 'Cash'
-        }
-      ],
-      expenditures: [
-        {
-          id: 'ex-1',
-          date: '2026-12-08',
-          category: 'Fuel',
-          amount: 150500,
-          note: 'Van route fuel'
-        },
-        {
-          id: 'ex-2',
-          date: '2026-12-09',
-          category: 'Casual Labour',
-          amount: 120000,
-          note: 'Offloading & bagging'
-        }
-      ],
-      packagingRestocks: [
-        {
-          id: 'pk-1',
-          date: '2026-11-26',
-          size: '5kg',
-          qty: 2000,
-          unitCost: 600,
-          note: 'Initial batch'
-        }
-      ],
-      supplierTxns: [
-        {
-          id: 'st-1',
-          txnId: 'MM-001',
-          date: '2026-11-26',
-          type: 'Credit Delivery',
-          mode: 'Credit (Unpaid)',
-          note: 'Maize delivery 5,886 kg @ 1,370',
-          suppliedAmount: 8063820,
-          paidAmount: 0
-        },
-        {
-          id: 'st-2',
-          txnId: 'PAY-001',
-          date: '2026-11-26',
-          type: 'Payment',
-          mode: 'Bank Transfer',
-          note: 'Settlement to ALLAN',
-          suppliedAmount: 0,
-          paidAmount: 2000000
-        },
-        {
-          id: 'st-3',
-          txnId: 'MM-002',
-          date: '2026-11-30',
-          type: 'Credit Delivery',
-          mode: 'Credit (Unpaid)',
-          note: 'Maize delivery 3,255 kg @ 1,300',
-          suppliedAmount: 4231500,
-          paidAmount: 0
-        }
-      ],
-      auditLogs: [
-        { time: '2026-12-15 08:00', role: 'Abia', action: 'Initialized tracker with sales-linked packaging and daily expenditure P&L.' }
-      ]
+      millingBatches: [],
+      sales: [],
+      credits: [],
+      repayments: [],
+      expenditures: [],
+      packagingRestocks: [],
+      supplierTxns: [],
+      auditLogs: []
     };
 
     let state = loadState();
@@ -1514,13 +1379,21 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aa_distributors_tracker_v2026_r3');
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(BASELINE_STATE);
         const parsed = JSON.parse(raw);
         const merged = Object.assign(structuredClone(BASELINE_STATE), parsed);
         merged.passwords = Object.assign(structuredClone(BASELINE_STATE.passwords), parsed.passwords || {});
         merged.bagCosts = Object.assign(structuredClone(DEFAULT_BAG_COSTS), parsed.bagCosts || {});
         merged.openingPackaging = Object.assign(structuredClone(BASELINE_STATE.openingPackaging), parsed.openingPackaging || {});
+        merged.millingBatches = Array.isArray(parsed.millingBatches) ? parsed.millingBatches : [];
+        merged.sales = Array.isArray(parsed.sales) ? parsed.sales : [];
+        merged.credits = Array.isArray(parsed.credits) ? parsed.credits : [];
+        merged.repayments = Array.isArray(parsed.repayments) ? parsed.repayments : [];
+        merged.expenditures = Array.isArray(parsed.expenditures) ? parsed.expenditures : [];
+        merged.packagingRestocks = Array.isArray(parsed.packagingRestocks) ? parsed.packagingRestocks : [];
+        merged.supplierTxns = Array.isArray(parsed.supplierTxns) ? parsed.supplierTxns : [];
+        merged.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
         return merged;
       } catch (e) {
         return structuredClone(BASELINE_STATE);
@@ -1754,7 +1627,7 @@
       if (!isAbia()) return;
       requirePassword(
         'Confirm Reset',
-        'Enter your password to reset all entries back to baseline.',
+        'Enter your password to clear all entries back to empty.',
         () => {
           const fresh = structuredClone(BASELINE_STATE);
           fresh.passwords = structuredClone(state.passwords);
@@ -1762,10 +1635,10 @@
           fresh.activeRole = 'Abia';
           fresh.activeTab = state.activeTab;
           state = fresh;
-          addAudit('Reset workbook data to baseline.');
+          addAudit('Reset workbook data to empty.');
           saveState();
           renderAll();
-          showToast('Workbook reset to baseline.');
+          showToast('Workbook cleared.');
         },
         'Abia'
       );
@@ -1862,8 +1735,8 @@
         priceKg: Number(document.getElementById('millPriceKg').value || 0),
         flourKg: Number(document.getElementById('millFlourKg').value || 0),
         branKg: Number(document.getElementById('millBranKg').value || 0),
-        flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 2600),
-        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 1200),
+        flourPriceKg: Number(document.getElementById('millFlourPriceKg').value || 0),
+        branPriceKg: Number(document.getElementById('millBranPriceKg').value || 0),
         paymentType: document.getElementById('millPaymentType').value || 'Credit Delivery'
       };
 
@@ -1903,8 +1776,8 @@
         document.getElementById('millPriceKg').value = item.priceKg;
         document.getElementById('millFlourKg').value = item.flourKg;
         document.getElementById('millBranKg').value = item.branKg;
-        document.getElementById('millFlourPriceKg').value = item.flourPriceKg ?? 2600;
-        document.getElementById('millBranPriceKg').value = item.branPriceKg ?? 1200;
+        document.getElementById('millFlourPriceKg').value = item.flourPriceKg ?? 0;
+        document.getElementById('millBranPriceKg').value = item.branPriceKg ?? 0;
         document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
         document.getElementById('millSubmitBtn').textContent = 'Update Milling Batch';
         updateMillingPreview();
@@ -1927,13 +1800,13 @@
       document.getElementById('millEditId').value = '';
       document.getElementById('millBatchId').value = '';
       document.getElementById('millDate').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('millRawKg').value = '1000';
-      document.getElementById('millLossKg').value = '50';
-      document.getElementById('millPriceKg').value = '1350';
-      document.getElementById('millFlourKg').value = '560';
-      document.getElementById('millBranKg').value = '360';
-      document.getElementById('millFlourPriceKg').value = '2600';
-      document.getElementById('millBranPriceKg').value = '1200';
+      document.getElementById('millRawKg').value = '';
+      document.getElementById('millLossKg').value = '';
+      document.getElementById('millPriceKg').value = '';
+      document.getElementById('millFlourKg').value = '';
+      document.getElementById('millBranKg').value = '';
+      document.getElementById('millFlourPriceKg').value = '';
+      document.getElementById('millBranPriceKg').value = '';
       document.getElementById('millSubmitBtn').textContent = 'Save Milling Batch';
       updateMillingPreview();
     }
@@ -2043,11 +1916,11 @@
     function resetSaleForm() {
       document.getElementById('saleEditId').value = '';
       document.getElementById('saleDate').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('saleLoadedKg').value = '500';
-      document.getElementById('saleReturnedKg').value = '25';
-      document.getElementById('saleBagsCount').value = '50';
-      document.getElementById('salePricePerKg').value = '2600';
-      document.getElementById('saleCashCollected').value = '1000000';
+      document.getElementById('saleLoadedKg').value = '';
+      document.getElementById('saleReturnedKg').value = '';
+      document.getElementById('saleBagsCount').value = '';
+      document.getElementById('salePricePerKg').value = '';
+      document.getElementById('saleCashCollected').value = '';
       document.getElementById('saleCustomer').value = '';
       document.getElementById('saleSubmitBtn').textContent = 'Save Sales Entry';
       updateSalePreview();
@@ -2131,7 +2004,6 @@
       });
     }
 
-    /* Multi-row batch expenditure functions */
     function buildOpexCategoryOptions(selected = 'Fuel') {
       return OPEX_CATEGORIES.map(cat =>
         `<option value="${cat}" ${cat === selected ? 'selected' : ''}>${cat}</option>`
@@ -2153,7 +2025,7 @@
         </div>
         <div class="form-group">
           <label>Amount (UGX)</label>
-          <input type="number" class="opex-amt" step="1" min="1" value="${amount}" placeholder="e.g. 50000" oninput="updateOpexBatchPreview()" />
+          <input type="number" class="opex-amt" step="1" min="1" value="${amount}" placeholder="0" oninput="updateOpexBatchPreview()" />
         </div>
         <div class="form-group">
           <label>Receipt / Notes</label>
@@ -2955,7 +2827,7 @@
       updateOpexBatchPreview();
     }
 
-    // Step 2: Real-Time Firebase Sync
+    // Real-Time Firebase Sync (Fresh node)
     const firebaseConfig = {
       apiKey: "AIzaSyDOKWmtYKCi7eC8CSpF2c6gHLAZx6SDaHc",
       authDomain: "aa-distributors-tracker.firebaseapp.com",
@@ -2977,7 +2849,7 @@
       if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
       }
-      dbRef = firebase.database().ref('aa_tracker_state');
+      dbRef = firebase.database().ref('aa_tracker_state_fresh');
 
       const originalSaveState = saveState;
       saveState = function() {
@@ -2999,6 +2871,14 @@
         const keepTab = state.activeTab;
         const keepGate = state.gateUnlocked;
         state = Object.assign(structuredClone(BASELINE_STATE), remote);
+        state.millingBatches = Array.isArray(remote.millingBatches) ? remote.millingBatches : [];
+        state.sales = Array.isArray(remote.sales) ? remote.sales : [];
+        state.credits = Array.isArray(remote.credits) ? remote.credits : [];
+        state.repayments = Array.isArray(remote.repayments) ? remote.repayments : [];
+        state.expenditures = Array.isArray(remote.expenditures) ? remote.expenditures : [];
+        state.packagingRestocks = Array.isArray(remote.packagingRestocks) ? remote.packagingRestocks : [];
+        state.supplierTxns = Array.isArray(remote.supplierTxns) ? remote.supplierTxns : [];
+        state.auditLogs = Array.isArray(remote.auditLogs) ? remote.auditLogs : [];
         state.activeRole = keepRole;
         state.activeTab = keepTab;
         state.gateUnlocked = keepGate;
