@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A &amp; A Distributors — Operations, Batch P&amp;L &amp; Cash Flow Tracker</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     :root {
       --brand-blue: #0089cf;
@@ -2953,6 +2955,59 @@
       updateOpexBatchPreview();
     }
 
+    // Step 2: Real-Time Firebase Sync
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOKWmtYKCi7eC8CSpF2c6gHLAZx6SDaHc",
+      authDomain: "aa-distributors-tracker.firebaseapp.com",
+      databaseURL: "https://aa-distributors-tracker-default-rtdb.firebaseio.com",
+      projectId: "aa-distributors-tracker",
+      storageBucket: "aa-distributors-tracker.firebasestorage.app",
+      messagingSenderId: "589935339922",
+      appId: "1:589935339922:web:a46dbbc55fbb300be8394b",
+      measurementId: "G-SCGNP60D3C"
+    };
+
+    let dbRef = null;
+    let isRemoteUpdate = false;
+
+    function initRealtimeSync() {
+      if (!window.firebase || !firebaseConfig.apiKey) {
+        return;
+      }
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      dbRef = firebase.database().ref('aa_tracker_state');
+
+      const originalSaveState = saveState;
+      saveState = function() {
+        originalSaveState();
+        if (!isRemoteUpdate && dbRef) {
+          const payload = structuredClone(state);
+          delete payload.activeRole;
+          delete payload.activeTab;
+          delete payload.gateUnlocked;
+          dbRef.set(payload).catch(err => console.error('Sync failed:', err));
+        }
+      };
+
+      dbRef.on('value', (snapshot) => {
+        const remote = snapshot.val();
+        if (!remote) return;
+        isRemoteUpdate = true;
+        const keepRole = state.activeRole;
+        const keepTab = state.activeTab;
+        const keepGate = state.gateUnlocked;
+        state = Object.assign(structuredClone(BASELINE_STATE), remote);
+        state.activeRole = keepRole;
+        state.activeTab = keepTab;
+        state.gateUnlocked = keepGate;
+        originalSaveState();
+        renderAll();
+        isRemoteUpdate = false;
+      });
+    }
+
     const today = new Date().toISOString().slice(0, 10);
     ['millDate', 'saleDate', 'credDate', 'repayDate', 'opexDate', 'pkgDate', 'supDate'].forEach(id => {
       const el = document.getElementById(id);
@@ -2966,6 +3021,7 @@
 
     resetOpexRows();
     renderAll();
+    initRealtimeSync();
   </script>
 </body>
 </html>
