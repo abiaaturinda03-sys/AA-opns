@@ -200,17 +200,24 @@
       overflow: visible;
     }
 
+    /* Contextual Rate Strip (shown only on Milling & Packaging tabs) */
     .rate-strip {
-      background: linear-gradient(90deg, rgba(0, 137, 207, 0.08), rgba(0, 138, 62, 0.08));
-      border: 1px solid var(--border);
+      display: none;
+      background: linear-gradient(90deg, rgba(0, 137, 207, 0.09), rgba(0, 138, 62, 0.09));
+      border: 1px solid #c2dcf0;
+      border-left: 4px solid var(--brand-blue);
       border-radius: 10px;
       padding: 9px 14px;
       margin-bottom: 14px;
-      display: flex;
       flex-wrap: wrap;
-      gap: 12px 22px;
+      gap: 10px 20px;
       font-size: 0.8rem;
       color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rate-strip.visible {
+      display: flex;
     }
 
     .rate-strip span strong {
@@ -221,37 +228,69 @@
       color: var(--brand-green-dark);
     }
 
+    /* Attractive Pill/Card Navigation Tabs */
     .nav-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 16px;
-      border-bottom: 2px solid var(--brand-blue);
-      padding-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(6px);
     }
 
     .tab-btn {
-      padding: 8px 14px;
-      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border: 1px solid #cfe0ed;
       background: #ffffff;
-      color: var(--muted);
-      border-radius: 8px 8px 0 0;
+      color: var(--text);
+      border-radius: 10px;
       font-weight: 700;
       font-size: 0.82rem;
       cursor: pointer;
-      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 2px 5px rgba(0, 72, 114, 0.06);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .tab-btn .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand-blue);
+      opacity: 0.45;
+      transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s ease;
     }
 
     .tab-btn:hover {
+      transform: translateY(-2px);
       color: var(--brand-blue-dark);
       background: #f0f9ff;
       border-color: var(--brand-blue);
+      box-shadow: 0 6px 14px rgba(0, 137, 207, 0.15);
+    }
+
+    .tab-btn:hover .tab-dot {
+      opacity: 1;
+      transform: scale(1.2);
     }
 
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--brand-blue), var(--brand-green));
+      background: linear-gradient(135deg, var(--brand-blue-dark) 0%, var(--brand-blue) 50%, var(--brand-green) 100%);
       color: #ffffff;
-      border-color: var(--brand-blue-dark);
+      border-color: transparent;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 106, 158, 0.28);
+    }
+
+    .tab-btn.active .tab-dot {
+      background: #bbf7d0;
+      opacity: 1;
     }
 
     .tab-panel {
@@ -533,6 +572,8 @@
     @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
       header.app-header { padding: 12px 14px; }
+      .nav-tabs { gap: 6px; padding: 8px; }
+      .tab-btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 9px 10px; font-size: 0.78rem; }
     }
   </style>
 </head>
@@ -589,26 +630,20 @@
   </header>
 
   <div class="container">
-    <div class="rate-strip" id="activeRatesStrip">
-      <span>Labour: <strong>40 UGX / Clean Kg</strong></span>
-      <span class="green-tag">Electricity: <strong>60 UGX / Clean Kg</strong></span>
-      <span>5Kg Bag: <strong>600 UGX</strong></span>
-      <span class="green-tag">10Kg Bag: <strong>680 UGX</strong></span>
-      <span>25Kg Bag: <strong>860 UGX</strong></span>
-      <span class="green-tag">50Kg Bag: <strong>1,250 UGX</strong></span>
-    </div>
-
     <nav class="nav-tabs" aria-label="Tracker Sections">
-      <button type="button" class="tab-btn" data-tab="dashboard" id="nav-dashboard" onclick="switchTab('dashboard')">Executive Dashboard</button>
-      <button type="button" class="tab-btn active" data-tab="mom" id="nav-mom" onclick="switchTab('mom')">MoM &amp; MTD Analytics</button>
-      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')">Maize &amp; Milling</button>
-      <button type="button" class="tab-btn" data-tab="sales" id="nav-sales" onclick="switchTab('sales')">Sales &amp; Receivables</button>
-      <button type="button" class="tab-btn" data-tab="credit" id="nav-credit" onclick="switchTab('credit')">Credit Ledger</button>
-      <button type="button" class="tab-btn" data-tab="expenditures" id="nav-expenditures" onclick="switchTab('expenditures')">Expenditures</button>
-      <button type="button" class="tab-btn" data-tab="packaging" id="nav-packaging" onclick="switchTab('packaging')">Packaging Inventory</button>
-      <button type="button" class="tab-btn" data-tab="suppliers" id="nav-suppliers" onclick="switchTab('suppliers')">Supplier Ledger (ALLAN)</button>
-      <button type="button" class="tab-btn" data-tab="settings" id="nav-settings" onclick="switchTab('settings')">Control &amp; Settings</button>
+      <button type="button" class="tab-btn" data-tab="dashboard" id="nav-dashboard" onclick="switchTab('dashboard')"><span class="tab-dot"></span>Executive Dashboard</button>
+      <button type="button" class="tab-btn active" data-tab="mom" id="nav-mom" onclick="switchTab('mom')"><span class="tab-dot"></span>MoM &amp; MTD Analytics</button>
+      <button type="button" class="tab-btn" data-tab="milling" id="nav-milling" onclick="switchTab('milling')"><span class="tab-dot"></span>Maize &amp; Milling</button>
+      <button type="button" class="tab-btn" data-tab="sales" id="nav-sales" onclick="switchTab('sales')"><span class="tab-dot"></span>Sales &amp; Receivables</button>
+      <button type="button" class="tab-btn" data-tab="credit" id="nav-credit" onclick="switchTab('credit')"><span class="tab-dot"></span>Credit Ledger</button>
+      <button type="button" class="tab-btn" data-tab="expenditures" id="nav-expenditures" onclick="switchTab('expenditures')"><span class="tab-dot"></span>Expenditures</button>
+      <button type="button" class="tab-btn" data-tab="packaging" id="nav-packaging" onclick="switchTab('packaging')"><span class="tab-dot"></span>Packaging Inventory</button>
+      <button type="button" class="tab-btn" data-tab="suppliers" id="nav-suppliers" onclick="switchTab('suppliers')"><span class="tab-dot"></span>Supplier Ledger (ALLAN)</button>
+      <button type="button" class="tab-btn" data-tab="settings" id="nav-settings" onclick="switchTab('settings')"><span class="tab-dot"></span>Control &amp; Settings</button>
     </nav>
+
+    <!-- Shown only on Maize & Milling and Packaging Inventory tabs -->
+    <div class="rate-strip" id="activeRatesStrip"></div>
 
     <!-- 1. EXECUTIVE DASHBOARD -->
     <section id="tab-dashboard" class="tab-panel">
@@ -670,7 +705,7 @@
       </div>
     </section>
 
-    <!-- 3. MAIZE & MILLING (Bags moved to Sales) -->
+    <!-- 3. MAIZE & MILLING -->
     <section id="tab-milling" class="tab-panel">
       <div class="card">
         <h2>Log Maize Purchase &amp; Milling Batch</h2>
@@ -765,7 +800,7 @@
       </div>
     </section>
 
-    <!-- 4. SALES & RECEIVABLES (BAG USAGE + ACTUAL CASH ON HAND) -->
+    <!-- 4. SALES & RECEIVABLES -->
     <section id="tab-sales" class="tab-panel">
       <div class="kpi-grid" id="salesKpis"></div>
 
@@ -992,7 +1027,7 @@
       </div>
     </section>
 
-    <!-- 7. PACKAGING INVENTORY (Tied to Sales Entries) -->
+    <!-- 7. PACKAGING INVENTORY -->
     <section id="tab-packaging" class="tab-panel">
       <div class="card">
         <h2>Live Branded Packaging Stock (Used in Sales Entries)</h2>
@@ -2390,7 +2425,6 @@
       const openCreditBalance = Math.max(0, totalCreditIssued - totalRepayments);
       const totalOpex = state.expenditures.reduce((s, x) => s + Number(x.amount || 0), 0);
 
-      // Adjusted Batch Profit/Loss deducts sales-linked packaging and daily route/opex expenditures
       const adjustedBatchProfitLoss = grossBatchProfitLoss - totalSalesPkgCost - totalOpex;
 
       let allanBalanceDue = Number(state.allanOpeningBalance || 0);
@@ -2412,18 +2446,33 @@
       };
     }
 
+    function renderRateStripForActiveTab() {
+      const strip = document.getElementById('activeRatesStrip');
+      if (!strip) return;
+      if (state.activeTab === 'milling') {
+        strip.classList.add('visible');
+        strip.innerHTML = `
+          <span>Labour: <strong>${fmt(state.labourRate)} UGX / Clean Kg</strong></span>
+          <span class="green-tag">Electricity: <strong>${fmt(state.elecRate)} UGX / Clean Kg</strong></span>
+        `;
+      } else if (state.activeTab === 'packaging') {
+        strip.classList.add('visible');
+        strip.innerHTML = `
+          <span>5Kg Bag: <strong>${fmt(getBagRate('5kg'))} UGX</strong></span>
+          <span class="green-tag">10Kg Bag: <strong>${fmt(getBagRate('10kg'))} UGX</strong></span>
+          <span>25Kg Bag: <strong>${fmt(getBagRate('25kg'))} UGX</strong></span>
+          <span class="green-tag">50Kg Bag: <strong>${fmt(getBagRate('50kg'))} UGX</strong></span>
+        `;
+      } else {
+        strip.classList.remove('visible');
+        strip.innerHTML = '';
+      }
+    }
+
     function renderAll() {
       syncGatekeeperVisibility();
+      renderRateStripForActiveTab();
       const t = computeTotals();
-
-      document.getElementById('activeRatesStrip').innerHTML = `
-        <span>Labour: <strong>${fmt(state.labourRate)} UGX / Clean Kg</strong></span>
-        <span class="green-tag">Electricity: <strong>${fmt(state.elecRate)} UGX / Clean Kg</strong></span>
-        <span>5Kg Bag: <strong>${fmt(getBagRate('5kg'))} UGX</strong></span>
-        <span class="green-tag">10Kg Bag: <strong>${fmt(getBagRate('10kg'))} UGX</strong></span>
-        <span>25Kg Bag: <strong>${fmt(getBagRate('25kg'))} UGX</strong></span>
-        <span class="green-tag">50Kg Bag: <strong>${fmt(getBagRate('50kg'))} UGX</strong></span>
-      `;
 
       const rb = document.getElementById('roleBadge');
       if (rb) rb.textContent = `Active: ${state.activeRole}`;
@@ -2434,7 +2483,6 @@
       const pnlCardClass = t.adjustedBatchProfitLoss >= 0 ? 'green' : 'red';
       const pnlValClass = t.adjustedBatchProfitLoss >= 0 ? 'profit' : 'loss';
 
-      // Executive Dashboard
       document.getElementById('dashboardKpis').innerHTML = `
         <div class="kpi-card ${pnlCardClass}">
           <div class="label">Adjusted Batch Profit / Loss</div>
@@ -2481,7 +2529,6 @@
         <tr><td>Loaded / Returned / Sold</td><td>${fmt(t.totalLoadedKg)} / ${fmt(t.totalReturnedKg)} Kg</td><td class="num">${fmt(t.totalSoldKg)} Kg</td></tr>
       `;
 
-      // MoM KPIs & table
       const salesGrowth = state.mtdReference.lmtdSales > 0
         ? (((t.grossSales || state.mtdReference.mtdSales) - state.mtdReference.lmtdSales) / state.mtdReference.lmtdSales) * 100
         : 0;
@@ -2553,7 +2600,6 @@
         </tr>
       `;
 
-      // Milling table
       document.getElementById('millingTableBody').innerHTML = state.millingBatches.map(b => {
         const c = calcBatch(b);
         const cls = c.batchProfitLoss >= 0 ? 'profit-text' : 'loss-text';
@@ -2580,7 +2626,6 @@
         `;
       }).join('');
 
-      // Salesman Actual Cash KPIs & Table
       document.getElementById('salesKpis').innerHTML = `
         <div class="kpi-card green">
           <div class="label">Total Cash / MoMo Collected</div>
@@ -2646,7 +2691,6 @@
         `;
       }).join('');
 
-      // Credit select & table
       const repaySel = document.getElementById('repayCreditSelect');
       const openCredits = state.credits.map(cr => {
         const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -2679,7 +2723,6 @@
         `;
       }).join('');
 
-      // Expenditures table
       document.getElementById('opexTableBody').innerHTML = state.expenditures.map(x => `
         <tr>
           <td>${x.date}</td>
@@ -2690,7 +2733,6 @@
         </tr>
       `).join('');
 
-      // Packaging summary (tied directly to sales entries)
       const usedBySize = { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 };
       state.sales.forEach(s => {
         const sz = getBagSizeFromProduct(s.product);
@@ -2721,7 +2763,6 @@
         `;
       }).join('');
 
-      // Supplier (ALLAN) KPIs & ledger
       let runSup = Number(state.allanOpeningBalance || 0);
       const totalSupplied = state.supplierTxns.reduce((s, x) => s + Number(x.suppliedAmount || 0), 0);
       const totalSupPaid = state.supplierTxns.reduce((s, x) => s + Number(x.paidAmount || 0), 0);
@@ -2766,7 +2807,6 @@
         `;
       }).join('');
 
-      // Settings sync (visible only to Abia)
       document.getElementById('cfgElecRate').value = state.elecRate;
       document.getElementById('cfgLabourRate').value = state.labourRate;
       document.getElementById('cfgBag5').value = getBagRate('5kg');
