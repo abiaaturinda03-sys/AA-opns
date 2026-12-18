@@ -622,8 +622,9 @@
         </div>
       </div>
       <div class="card">
-        <h2>Log Packaging Restock</h2>
+        <h2>Log / Edit Packaging Restock</h2>
         <form id="pkgRestockForm" onsubmit="handlePkgRestockSubmit(event)">
+          <input type="hidden" id="pkgEditId" value="" />
           <div class="form-grid">
             <div class="form-group"><label for="pkgDate">Date</label><input type="date" id="pkgDate" required /></div>
             <div class="form-group">
@@ -637,10 +638,37 @@
             </div>
             <div class="form-group"><label for="pkgQty">Bags Received</label><input type="number" id="pkgQty" step="1" min="1" required /></div>
             <div class="form-group"><label for="pkgUnitCost">Unit Cost (UGX)</label><input type="number" id="pkgUnitCost" step="1" min="1" value="600" required /></div>
-            <div class="form-group"><label for="pkgNote">Notes</label><input type="text" id="pkgNote" /></div>
+            <div class="form-group"><label for="pkgNote">Notes</label><input type="text" id="pkgNote" placeholder="e.g. Supplier / batch note" /></div>
           </div>
-          <div style="margin-top:12px;"><button type="submit" class="btn btn-secondary">Add Packaging Restock</button></div>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-secondary" id="pkgSubmitBtn">Add Packaging Restock</button>
+            <button type="button" class="btn btn-light" onclick="resetPkgRestockForm()">Clear Form</button>
+          </div>
         </form>
+      </div>
+      <div class="card">
+        <h2>Packaging Restock History (Edit / Delete Entries)</h2>
+        <div class="bulk-bar">
+          <div><strong id="pkgRestockSelectedCount">0</strong> restock entry(ies) selected</div>
+          <button type="button" class="btn btn-danger btn-sm" id="pkgRestockBulkDeleteBtn" disabled onclick="bulkDelete('packagingRestocks', selectedPkgRestockIds, 'packaging restocks')">Delete Selected</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" onchange="toggleSelectAll('pkgRestock', this.checked)" /></th>
+                <th>Date</th>
+                <th>Bag Size</th>
+                <th class="num">Qty Received</th>
+                <th class="num">Unit Cost (UGX)</th>
+                <th class="num">Total Cost (UGX)</th>
+                <th>Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pkgRestockTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -814,6 +842,7 @@
     const selectedSaleIds = new Set();
     const selectedCreditIds = new Set();
     const selectedOpexIds = new Set();
+    const selectedPkgRestockIds = new Set();
     const selectedSupplierIds = new Set();
     const expandedSalesDates = new Set();
     const expandedOpexDates = new Set();
@@ -842,7 +871,7 @@
 
     function getBagRate(sz) { return Number((state.bagCosts && state.bagCosts[sz]) ?? DEFAULT_BAG_COSTS[sz] ?? 600); }
     function getSkuMeta(name) {
-      return SALE_SKU_OPTIONS.find(o => o.label === name) || (name || '').toLowerCase().includes('5kg') ? SALE_SKU_OPTIONS[0] : SALE_SKU_OPTIONS[4];
+      return SALE_SKU_OPTIONS.find(o => o.label === name) || ((name || '').toLowerCase().includes('5kg') ? SALE_SKU_OPTIONS[0] : SALE_SKU_OPTIONS[4]);
     }
     function getExpendituresForDate(d) { return state.expenditures.filter(x => x.date === d).reduce((s, x) => s + Number(x.amount || 0), 0); }
     function getUserPassword(role) { return (state.passwords && state.passwords[role]) || BASELINE_STATE.passwords[role]; }
@@ -1257,8 +1286,51 @@
 
     function handlePkgRestockSubmit(e) {
       e.preventDefault();
-      state.packagingRestocks.unshift({ id: 'pk-' + Date.now(), date: document.getElementById('pkgDate').value, size: document.getElementById('pkgSize').value, qty: Number(document.getElementById('pkgQty').value), unitCost: Number(document.getElementById('pkgUnitCost').value), note: document.getElementById('pkgNote').value.trim() });
-      addAudit('Restocked packaging.'); saveState(); e.target.reset(); syncBagCostInput(); renderAll(); showToast('Packaging restocked.');
+      const editId = document.getElementById('pkgEditId').value;
+      const entry = {
+        id: editId || ('pk-' + Date.now()),
+        date: document.getElementById('pkgDate').value,
+        size: document.getElementById('pkgSize').value,
+        qty: Number(document.getElementById('pkgQty').value || 0),
+        unitCost: Number(document.getElementById('pkgUnitCost').value || 0),
+        note: document.getElementById('pkgNote').value.trim()
+      };
+      const saveFn = () => {
+        if (editId) {
+          const i = state.packagingRestocks.findIndex(x => x.id === editId);
+          if (i >= 0) state.packagingRestocks[i] = entry;
+          addAudit(`Edited packaging restock (${entry.qty} x ${entry.size} on ${entry.date})`);
+        } else {
+          state.packagingRestocks.unshift(entry);
+          addAudit(`Restocked ${entry.qty} x ${entry.size} on ${entry.date}`);
+        }
+        saveState(); resetPkgRestockForm(); renderAll(); showToast(editId ? 'Packaging restock updated.' : 'Packaging restocked.');
+      };
+      if (editId) requestAuth('Verify Edit', 'Enter your password to edit this packaging entry.', [state.activeRole, 'Abia', 'Abel'], saveFn);
+      else saveFn();
+    }
+
+    function editPkgRestock(id) {
+      const item = state.packagingRestocks.find(x => x.id === id);
+      if (!item) return;
+      requestAuth('Verify Edit', 'Enter your password to edit this packaging entry.', [state.activeRole, 'Abia', 'Abel'], () => {
+        document.getElementById('pkgEditId').value = item.id;
+        document.getElementById('pkgDate').value = item.date || '';
+        document.getElementById('pkgSize').value = item.size || '5kg';
+        document.getElementById('pkgQty').value = item.qty ?? 0;
+        document.getElementById('pkgUnitCost').value = item.unitCost ?? getBagRate(item.size || '5kg');
+        document.getElementById('pkgNote').value = item.note || '';
+        document.getElementById('pkgSubmitBtn').textContent = 'Update Packaging Restock';
+        document.getElementById('pkgRestockForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    function resetPkgRestockForm() {
+      document.getElementById('pkgEditId').value = '';
+      document.getElementById('pkgRestockForm').reset();
+      document.getElementById('pkgDate').value = new Date().toISOString().slice(0, 10);
+      syncBagCostInput();
+      document.getElementById('pkgSubmitBtn').textContent = 'Add Packaging Restock';
     }
 
     function handleSupplierSubmit(e) {
@@ -1371,7 +1443,6 @@
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
       }
 
-      // 1. Business Worth & Executive Summary
       const worthRows = [
         ['A & A Distributors — Business Worth & Executive Summary'],
         ['Generated On', new Date().toISOString().replace('T', ' ').slice(0, 19)],
@@ -1405,169 +1476,67 @@
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(worthRows), 'Business Worth');
 
-      // 2. Production
       const millRows = state.millingBatches.map(b => {
         const c = calcBatch(b);
         return {
-          Batch_ID: b.batchId,
-          Date: b.date,
-          Supplier: b.supplier || 'ALLAN',
-          Status: c.isUnmilled ? 'Unmilled Raw' : 'Milled',
-          Raw_Kg: c.rawKg,
-          After_Clean_Kg: c.afterCleanKg,
-          Cleaning_Loss_Kg: c.cleaningLossKg,
-          Flour_Kg: c.flourKg,
-          Flour_Yield_Pct: Number(c.flourYieldPct.toFixed(1)),
-          Bran_Kg: c.branKg,
-          Production_Loss_Kg: c.productionLossKg,
-          Price_Per_Kg_UGX: Number(b.priceKg || 0),
-          Maize_Cost_UGX: Math.round(c.maizeCost),
-          Labour_Cost_UGX: Math.round(c.labourCost),
-          Electricity_Cost_UGX: Math.round(c.powerCost),
-          Bags_5kg: Number(b.pkg5 || 0),
-          Bags_10kg: Number(b.pkg10 || 0),
-          Bags_25kg: Number(b.pkg25 || 0),
-          Bags_50kg: Number(b.pkg50 || 0),
-          Packaging_Cost_UGX: Math.round(c.packagingCost),
-          Total_Batch_Cost_UGX: Math.round(c.totalBatchCost),
-          Batch_Revenue_UGX: Math.round(c.batchRevenue),
-          Batch_PnL_UGX: Math.round(c.batchProfitLoss),
+          Batch_ID: b.batchId, Date: b.date, Supplier: b.supplier || 'ALLAN',
+          Status: c.isUnmilled ? 'Unmilled Raw' : 'Milled', Raw_Kg: c.rawKg, After_Clean_Kg: c.afterCleanKg,
+          Cleaning_Loss_Kg: c.cleaningLossKg, Flour_Kg: c.flourKg, Flour_Yield_Pct: Number(c.flourYieldPct.toFixed(1)),
+          Bran_Kg: c.branKg, Production_Loss_Kg: c.productionLossKg, Price_Per_Kg_UGX: Number(b.priceKg || 0),
+          Maize_Cost_UGX: Math.round(c.maizeCost), Labour_Cost_UGX: Math.round(c.labourCost), Electricity_Cost_UGX: Math.round(c.powerCost),
+          Bags_5kg: Number(b.pkg5 || 0), Bags_10kg: Number(b.pkg10 || 0), Bags_25kg: Number(b.pkg25 || 0), Bags_50kg: Number(b.pkg50 || 0),
+          Packaging_Cost_UGX: Math.round(c.packagingCost), Total_Batch_Cost_UGX: Math.round(c.totalBatchCost),
+          Batch_Revenue_UGX: Math.round(c.batchRevenue), Batch_PnL_UGX: Math.round(c.batchProfitLoss),
           Payment_Type: b.paymentType || 'Credit Delivery'
         };
       });
-      appendJsonSheet('Production', millRows, [
-        'Batch_ID', 'Date', 'Supplier', 'Status', 'Raw_Kg', 'After_Clean_Kg',
-        'Cleaning_Loss_Kg', 'Flour_Kg', 'Flour_Yield_Pct', 'Bran_Kg', 'Production_Loss_Kg',
-        'Maize_Cost_UGX', 'Labour_Cost_UGX', 'Electricity_Cost_UGX', 'Packaging_Cost_UGX',
-        'Batch_Revenue_UGX', 'Batch_PnL_UGX'
-      ]);
+      appendJsonSheet('Production', millRows, ['Batch_ID','Date','Supplier','Status','Raw_Kg','After_Clean_Kg','Cleaning_Loss_Kg','Flour_Kg','Flour_Yield_Pct','Bran_Kg','Production_Loss_Kg','Maize_Cost_UGX','Labour_Cost_UGX','Electricity_Cost_UGX','Packaging_Cost_UGX','Batch_Revenue_UGX','Batch_PnL_UGX']);
 
-      // 3. Sales
       const salesRows = state.sales.map(s => {
         const c = calcSale(s);
-        return {
-          Date: s.date,
-          SKU: s.product,
-          Customer_Route: s.customer || '',
-          Packagings_Units: c.unitsCount,
-          Sold_Kg: c.soldKg,
-          Price_Per_Kg_UGX: c.pricePerKg,
-          Gross_Sale_UGX: Math.round(c.grossSale),
-          Cash_MoMo_UGX: Math.round(c.cashCollected),
-          Credit_UGX: Math.round(c.creditAmount)
-        };
+        return { Date: s.date, SKU: s.product, Customer_Route: s.customer || '', Packagings_Units: c.unitsCount, Sold_Kg: c.soldKg, Price_Per_Kg_UGX: c.pricePerKg, Gross_Sale_UGX: Math.round(c.grossSale), Cash_MoMo_UGX: Math.round(c.cashCollected), Credit_UGX: Math.round(c.creditAmount) };
       });
-      appendJsonSheet('Sales', salesRows, [
-        'Date', 'SKU', 'Customer_Route', 'Packagings_Units', 'Sold_Kg',
-        'Price_Per_Kg_UGX', 'Gross_Sale_UGX', 'Cash_MoMo_UGX', 'Credit_UGX'
-      ]);
+      appendJsonSheet('Sales', salesRows, ['Date','SKU','Customer_Route','Packagings_Units','Sold_Kg','Price_Per_Kg_UGX','Gross_Sale_UGX','Cash_MoMo_UGX','Credit_UGX']);
 
-      // 4. Credit Ledger
       const creditRows = state.credits.map(cr => {
-        const paid = state.repayments
-          .filter(r => r.creditId === cr.id)
-          .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((sum, r) => sum + Number(r.amount || 0), 0);
         const rem = Math.max(0, Number(cr.amount || 0) - paid);
-        return {
-          Date: cr.date,
-          Customer: cr.customer,
-          Due_Date: cr.dueDate,
-          Credit_Issued_UGX: Math.round(Number(cr.amount || 0)),
-          Total_Paid_UGX: Math.round(paid),
-          Remaining_Balance_UGX: Math.round(rem),
-          Status: rem <= 0 ? 'Paid' : 'Open'
-        };
+        return { Date: cr.date, Customer: cr.customer, Due_Date: cr.dueDate, Credit_Issued_UGX: Math.round(Number(cr.amount || 0)), Total_Paid_UGX: Math.round(paid), Remaining_Balance_UGX: Math.round(rem), Status: rem <= 0 ? 'Paid' : 'Open' };
       });
-      appendJsonSheet('Credit Ledger', creditRows, [
-        'Date', 'Customer', 'Due_Date', 'Credit_Issued_UGX',
-        'Total_Paid_UGX', 'Remaining_Balance_UGX', 'Status'
-      ]);
+      appendJsonSheet('Credit Ledger', creditRows, ['Date','Customer','Due_Date','Credit_Issued_UGX','Total_Paid_UGX','Remaining_Balance_UGX','Status']);
 
-      // 5. Repayments
       const repayRows = state.repayments.map(r => {
         const cr = state.credits.find(c => c.id === r.creditId);
-        return {
-          Date: r.date,
-          Customer: cr ? cr.customer : r.creditId,
-          Amount_Paid_UGX: Math.round(Number(r.amount || 0)),
-          Mode: r.mode || ''
-        };
+        return { Date: r.date, Customer: cr ? cr.customer : r.creditId, Amount_Paid_UGX: Math.round(Number(r.amount || 0)), Mode: r.mode || '' };
       });
-      appendJsonSheet('Repayments', repayRows, ['Date', 'Customer', 'Amount_Paid_UGX', 'Mode']);
+      appendJsonSheet('Repayments', repayRows, ['Date','Customer','Amount_Paid_UGX','Mode']);
 
-      // 6. Expenditures
-      const opexRows = state.expenditures.map(x => ({
-        Date: x.date,
-        Category: x.category,
-        Amount_UGX: Math.round(Number(x.amount || 0)),
-        Notes: x.note || ''
-      }));
-      appendJsonSheet('Expenditures', opexRows, ['Date', 'Category', 'Amount_UGX', 'Notes']);
+      const opexRows = state.expenditures.map(x => ({ Date: x.date, Category: x.category, Amount_UGX: Math.round(Number(x.amount || 0)), Notes: x.note || '' }));
+      appendJsonSheet('Expenditures', opexRows, ['Date','Category','Amount_UGX','Notes']);
 
-      // 7. Packaging Stock Summary
-      const pkgRows = ['5kg', '10kg', '25kg', '50kg'].map(sz => {
-        const rate = getBagRate(sz);
-        const open = Number(state.openingPackaging[sz] || 0);
-        const restocked = state.packagingRestocks
-          .filter(r => r.size === sz)
-          .reduce((sum, r) => sum + Number(r.qty || 0), 0);
-        const used = t.usedBySize[sz] || 0;
-        const close = open + restocked - used;
-        return {
-          Bag_SKU: sz,
-          Unit_Cost_UGX: rate,
-          Opening_Stock: open,
-          Restocked: restocked,
-          Used_in_Production: used,
-          Closing_Stock: close,
-          Closing_Value_UGX: Math.round(close * rate)
-        };
+      const pkgRows = ['5kg','10kg','25kg','50kg'].map(sz => {
+        const rate = getBagRate(sz), open = Number(state.openingPackaging[sz] || 0);
+        const restocked = state.packagingRestocks.filter(r => r.size === sz).reduce((sum, r) => sum + Number(r.qty || 0), 0);
+        const used = t.usedBySize[sz] || 0, close = open + restocked - used;
+        return { Bag_SKU: sz, Unit_Cost_UGX: rate, Opening_Stock: open, Restocked: restocked, Used_in_Production: used, Closing_Stock: close, Closing_Value_UGX: Math.round(close * rate) };
       });
-      appendJsonSheet('Packaging', pkgRows, [
-        'Bag_SKU', 'Unit_Cost_UGX', 'Opening_Stock', 'Restocked',
-        'Used_in_Production', 'Closing_Stock', 'Closing_Value_UGX'
-      ]);
+      appendJsonSheet('Packaging', pkgRows, ['Bag_SKU','Unit_Cost_UGX','Opening_Stock','Restocked','Used_in_Production','Closing_Stock','Closing_Value_UGX']);
 
-      // 8. Packaging Restocks
       const restockRows = state.packagingRestocks.map(r => ({
-        Date: r.date,
-        Bag_Size: r.size,
-        Qty_Received: Number(r.qty || 0),
-        Unit_Cost_UGX: Number(r.unitCost || 0),
-        Total_Cost_UGX: Math.round(Number(r.qty || 0) * Number(r.unitCost || 0)),
-        Notes: r.note || ''
+        Date: r.date, Bag_Size: r.size, Qty_Received: Number(r.qty || 0), Unit_Cost_UGX: Number(r.unitCost || 0),
+        Total_Cost_UGX: Math.round(Number(r.qty || 0) * Number(r.unitCost || 0)), Notes: r.note || ''
       }));
-      appendJsonSheet('Pkg Restocks', restockRows, [
-        'Date', 'Bag_Size', 'Qty_Received', 'Unit_Cost_UGX', 'Total_Cost_UGX', 'Notes'
-      ]);
+      appendJsonSheet('Pkg Restocks', restockRows, ['Date','Bag_Size','Qty_Received','Unit_Cost_UGX','Total_Cost_UGX','Notes']);
 
-      // 9. ALLAN Supplier Ledger
       let running = Number(state.allanOpeningBalance || 0);
       const supRows = state.supplierTxns.map(tx => {
         running += Number(tx.suppliedAmount || 0) - Number(tx.paidAmount || 0);
-        return {
-          Txn_ID: tx.txnId || tx.id,
-          Date: tx.date,
-          Type: tx.type,
-          Mode: tx.mode,
-          Notes: tx.note || '',
-          Supplied_UGX: Math.round(Number(tx.suppliedAmount || 0)),
-          Paid_UGX: Math.round(Number(tx.paidAmount || 0)),
-          Running_Balance_UGX: Math.round(running)
-        };
+        return { Txn_ID: tx.txnId || tx.id, Date: tx.date, Type: tx.type, Mode: tx.mode, Notes: tx.note || '', Supplied_UGX: Math.round(Number(tx.suppliedAmount || 0)), Paid_UGX: Math.round(Number(tx.paidAmount || 0)), Running_Balance_UGX: Math.round(running) };
       });
-      appendJsonSheet('ALLAN Supplier', supRows, [
-        'Txn_ID', 'Date', 'Type', 'Mode', 'Notes',
-        'Supplied_UGX', 'Paid_UGX', 'Running_Balance_UGX'
-      ]);
+      appendJsonSheet('ALLAN Supplier', supRows, ['Txn_ID','Date','Type','Mode','Notes','Supplied_UGX','Paid_UGX','Running_Balance_UGX']);
 
-      // 10. Audit Trail
-      const auditRows = state.auditLogs.map(a => ({
-        Timestamp: a.time,
-        Role: a.role,
-        Action: a.action
-      }));
-      appendJsonSheet('Audit Trail', auditRows, ['Timestamp', 'Role', 'Action']);
+      const auditRows = state.auditLogs.map(a => ({ Timestamp: a.time, Role: a.role, Action: a.action }));
+      appendJsonSheet('Audit Trail', auditRows, ['Timestamp','Role','Action']);
 
       XLSX.writeFile(wb, fname);
       addAudit(`Downloaded full multi-sheet Excel workbook ${fname}`);
@@ -1579,6 +1548,7 @@
     function toggleSelectAll(group, checked) {
       if (group === 'milling') { selectedMillingIds.clear(); if (checked) state.millingBatches.forEach(x => selectedMillingIds.add(x.id)); }
       if (group === 'credit') { selectedCreditIds.clear(); if (checked) state.credits.forEach(x => selectedCreditIds.add(x.id)); }
+      if (group === 'pkgRestock') { selectedPkgRestockIds.clear(); if (checked) state.packagingRestocks.forEach(x => selectedPkgRestockIds.add(x.id)); }
       if (group === 'supplier') { selectedSupplierIds.clear(); if (checked) state.supplierTxns.forEach(x => selectedSupplierIds.add(x.id)); }
       renderAll();
     }
@@ -1596,8 +1566,14 @@
     function deleteSingle(field, set, id, label) { set.clear(); set.add(id); bulkDelete(field, set, label); }
 
     function updateBulkButtons() {
-      [['millSelectedCount','millBulkDeleteBtn',selectedMillingIds],['saleSelectedCount','saleBulkDeleteBtn',selectedSaleIds],['creditSelectedCount','creditBulkDeleteBtn',selectedCreditIds],['opexSelectedCount','opexBulkDeleteBtn',selectedOpexIds],['supSelectedCount','supBulkDeleteBtn',selectedSupplierIds]]
-        .forEach(([c,b,s]) => { document.getElementById(c).textContent = s.size; document.getElementById(b).disabled = s.size === 0; });
+      [
+        ['millSelectedCount','millBulkDeleteBtn',selectedMillingIds],
+        ['saleSelectedCount','saleBulkDeleteBtn',selectedSaleIds],
+        ['creditSelectedCount','creditBulkDeleteBtn',selectedCreditIds],
+        ['opexSelectedCount','opexBulkDeleteBtn',selectedOpexIds],
+        ['pkgRestockSelectedCount','pkgRestockBulkDeleteBtn',selectedPkgRestockIds],
+        ['supSelectedCount','supBulkDeleteBtn',selectedSupplierIds]
+      ].forEach(([c,b,s]) => { document.getElementById(c).textContent = s.size; document.getElementById(b).disabled = s.size === 0; });
     }
 
     function computeTotals() {
@@ -1807,6 +1783,26 @@
         const used = t.usedBySize[sz]||0, close = open+restocked-used;
         return `<tr><td><strong>${sz}</strong></td><td class="num">${fmt(rate)}</td><td class="num">${fmt(open)}</td><td class="num">${fmt(restocked)}</td><td class="num">${fmt(used)}</td><td class="num"><strong>${fmt(close)}</strong></td><td class="num">${fmtUgx(close*rate)}</td><td>${close<=50?'<span class="badge badge-red">Reorder</span>':'<span class="badge badge-green">OK</span>'}</td></tr>`;
       }).join('');
+
+      document.getElementById('pkgRestockTableBody').innerHTML = state.packagingRestocks.length
+        ? state.packagingRestocks.map(r => {
+            const total = Number(r.qty || 0) * Number(r.unitCost || 0);
+            return `
+              <tr>
+                <td><input type="checkbox" ${selectedPkgRestockIds.has(r.id)?'checked':''} onchange="toggleSelect(selectedPkgRestockIds,'${r.id}',this.checked)" /></td>
+                <td>${r.date || '&mdash;'}</td>
+                <td><strong>${r.size}</strong></td>
+                <td class="num">${fmt(r.qty)}</td>
+                <td class="num">${fmt(r.unitCost)}</td>
+                <td class="num">${fmtUgx(total)}</td>
+                <td>${r.note || '&mdash;'}</td>
+                <td>
+                  <button type="button" class="btn btn-light btn-sm" onclick="editPkgRestock('${r.id}')">Edit</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('packagingRestocks',selectedPkgRestockIds,'${r.id}','packaging restock')">Delete</button>
+                </td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="8" style="text-align:center; color:var(--muted);">No packaging restock entries logged yet.</td></tr>';
 
       let runSup = Number(state.allanOpeningBalance||0);
       const totSup = state.supplierTxns.reduce((s,x)=>s+Number(x.suppliedAmount||0),0);
