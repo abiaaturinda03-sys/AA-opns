@@ -1611,8 +1611,16 @@
         });
         return;
       }
-      valid.reverse().forEach((r, idx) => {
-        const rowCash = batchGross > 0 ? Math.round(batchCash * (r.calcGross / batchGross)) : (idx === 0 ? batchCash : 0);
+      const ordered = [...valid].reverse();
+      let assignedCash = 0;
+      ordered.forEach((r, idx) => {
+        let rowCash;
+        if (idx === ordered.length - 1) {
+          rowCash = Math.max(0, Math.round(batchCash - assignedCash));
+        } else {
+          rowCash = batchGross > 0 ? Math.round(batchCash * (r.calcGross / batchGross)) : 0;
+          assignedCash += rowCash;
+        }
         state.sales.unshift({ id: 'sl-' + Date.now() + '-' + idx, date, product: r.product, unitsCount: r.unitsCount, pricePerKg: r.pricePerKg, cashCollected: rowCash, paymentMode, customer });
       });
       addAudit(`Logged ${valid.length} SKU sale(s) for ${date} via ${paymentMode}`); saveState(); resetSaleForm(); renderAll(); showToast('Sales saved.');
@@ -2152,7 +2160,7 @@
         totalPaidToAllan += Number(t.paidAmount||0);
       });
 
-      const effectiveSalesTotal = salesCashCollected + totalCreditIssued;
+      const effectiveSalesTotal = grossSales;
       const cashCollected = salesCashCollected + totalRepayments;
       const liveCashDrawer =
         Number(state.openingCash || 0) +
@@ -2221,7 +2229,7 @@
         <tr><td>Total Production Revenue</td><td>Flour + bran at batch prices</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
         <tr><td>Packaging Cost (Production)</td><td>Bags packed</td><td class="num">${fmtUgx(t.totalProdPkgCost)}</td></tr>
         <tr><td>Daily Operational Expenditures</td><td>All logged expenses</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
-        <tr><td>Total Sales Revenue</td><td>Cash/MoMo/Bank + Credit</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td></tr>
+        <tr><td>Total Sales (SKU Sum)</td><td>Cash/MoMo/Bank: ${fmtUgx(t.salesCashCollected)} &bull; Credit: ${fmtUgx(t.totalCreditIssued)}</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
       `;
 
       document.getElementById('execOpsBody').innerHTML = `
@@ -2243,7 +2251,7 @@
         <tr><td>Adjusted Production P&amp;L</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td></tr>
         <tr><td>Flour Produced &amp; Yield %</td><td class="num">${fmt(t.totalFlourKg)} Kg (${t.overallFlourYieldPct.toFixed(1)}%)</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
         <tr><td>Bran Produced</td><td class="num">${fmt(t.totalBranKg)} Kg</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
-        <tr><td>Total Sales (Cash/MoMo/Bank + Credit)</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td><td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td><td class="num">${fmtUgx(t.effectiveSalesTotal - state.mtdReference.lmtdSales)}</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td></tr>
+        <tr><td>Total Sales (SKU Sum)</td><td class="num">${fmtUgx(t.grossSales)}</td><td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td><td class="num">${fmtUgx(t.grossSales - state.mtdReference.lmtdSales)}</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
       `;
 
       document.getElementById('prodKpis').innerHTML = `
@@ -2338,7 +2346,7 @@
           <td><strong>${d}</strong></td>
           <td class="num">${fmt(u)}</td>
           <td class="num">${fmt(kg)} Kg</td>
-          <td class="num"><strong>${fmtUgx(ca + creditOut)}</strong></td>
+          <td class="num"><strong>${fmtUgx(g)}</strong></td>
           <td class="num">${fmtUgx(ca + repaidIn)}</td>
           <td class="num">${fmtUgx(exp)}</td>
           <td class="num"><strong class="${net>=0?'profit-text':'loss-text'}">${fmtUgx(net)}</strong></td>
