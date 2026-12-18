@@ -487,10 +487,15 @@
           <button type="submit" class="btn btn-primary">+ Load Stock onto Truck</button>
         </form>
 
-        <div class="table-wrap" style="margin-top:14px;">
+        <div class="bulk-bar" style="margin-top:14px;">
+          <div><strong id="dispatchSelectedCount">0</strong> dispatch(es) selected</div>
+          <button type="button" class="btn btn-danger btn-sm" id="dispatchBulkDeleteBtn" disabled onclick="bulkDelete('dispatches', selectedDispatchIds, 'route dispatches')">Delete Selected</button>
+        </div>
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th><input type="checkbox" onchange="toggleSelectAll('dispatch', this.checked)" /></th>
                 <th>Date</th>
                 <th>Route / Driver</th>
                 <th>SKU</th>
@@ -946,6 +951,7 @@
     let pendingAuthCallback = null;
     let pendingAuthUsers = null;
 
+    const selectedDispatchIds = new Set();
     const selectedMillingIds = new Set();
     const selectedSaleIds = new Set();
     const selectedCreditIds = new Set();
@@ -1504,11 +1510,21 @@
     }
 
     function restoreDispatchesForSales(deletedSales) {
+      const touchedDispatchIds = new Set();
       deletedSales.forEach(s => {
         if (!s || !s.dispatchRefId) return;
         const d = state.dispatches.find(x => x.id === s.dispatchRefId);
         if (!d) return;
         d.soldUnits = Math.max(0, Number(d.soldUnits || 0) - Number(s.unitsCount || 0));
+        touchedDispatchIds.add(d.id);
+      });
+      touchedDispatchIds.forEach(dId => {
+        const hasRemainingSales = state.sales.some(x => x.dispatchRefId === dId);
+        const d = state.dispatches.find(x => x.id === dId);
+        if (d && !hasRemainingSales && Number(d.soldUnits || 0) <= 0) {
+          state.dispatches = state.dispatches.filter(x => x.id !== dId);
+          selectedDispatchIds.delete(dId);
+        }
       });
     }
 
@@ -2024,6 +2040,7 @@
 
     function toggleSelect(set, id, checked) { if (checked) set.add(id); else set.delete(id); updateBulkButtons(); }
     function toggleSelectAll(group, checked) {
+      if (group === 'dispatch') { selectedDispatchIds.clear(); if (checked) state.dispatches.forEach(x => selectedDispatchIds.add(x.id)); }
       if (group === 'milling') { selectedMillingIds.clear(); if (checked) state.millingBatches.forEach(x => selectedMillingIds.add(x.id)); }
       if (group === 'credit') { selectedCreditIds.clear(); if (checked) state.credits.forEach(x => selectedCreditIds.add(x.id)); }
       if (group === 'pkgRestock') { selectedPkgRestockIds.clear(); if (checked) state.packagingRestocks.forEach(x => selectedPkgRestockIds.add(x.id)); }
@@ -2036,9 +2053,14 @@
       requestAuth('Confirm Bulk Delete', `Enter password to permanently delete ${ids.length} ${label}.`, [state.activeRole, 'Abia', 'Abel'], () => {
         if (field === 'sales') {
           const removed = state.sales.filter(x => set.has(x.id));
+          state.sales = state.sales.filter(x => !set.has(x.id));
           restoreDispatchesForSales(removed);
+        } else {
+          state[field] = state[field].filter(x => !set.has(x.id));
         }
-        state[field] = state[field].filter(x => !set.has(x.id));
+        if (field === 'dispatches') {
+          state.sales = state.sales.filter(s => !ids.includes(s.dispatchRefId));
+        }
         if (field === 'millingBatches') state.supplierTxns = state.supplierTxns.filter(t => !ids.includes(t.batchRefId));
         if (field === 'credits') state.repayments = state.repayments.filter(r => !ids.includes(r.creditId));
         set.clear(); addAudit(`Deleted ${ids.length} ${label}`); saveState(); renderAll(); showToast(`Deleted ${ids.length} ${label}.`);
@@ -2049,6 +2071,7 @@
 
     function updateBulkButtons() {
       [
+        ['dispatchSelectedCount','dispatchBulkDeleteBtn',selectedDispatchIds],
         ['millSelectedCount','millBulkDeleteBtn',selectedMillingIds],
         ['saleSelectedCount','saleBulkDeleteBtn',selectedSaleIds],
         ['creditSelectedCount','creditBulkDeleteBtn',selectedCreditIds],
@@ -2129,6 +2152,7 @@
         totalPaidToAllan += Number(t.paidAmount||0);
       });
 
+      const effectiveSalesTotal = salesCashCollected + totalCreditIssued;
       const cashCollected = salesCashCollected + totalRepayments;
       const liveCashDrawer =
         Number(state.openingCash || 0) +
@@ -2145,7 +2169,7 @@
         unmilledMaizeKg,unmilledMaizeValue,flourSoldKg,branSoldKg,flourInStoreKg,branInStoreKg,flourInStoreValue,branInStoreValue,
         latestFlourPrice,latestBranPrice,usedBySize,totalPkgClosingValue,totalPkgCashOutflow,totalPkgCreditDue,totalStockValue,
         totalMaizeCost,totalPowerCost,totalLabourCost,totalProdPkgCost,totalBatchRevenue,rawBatchProfitLoss,adjustedBatchProfitLoss,
-        totalSoldKg,grossSales,salesCashCollected,cashModeTotal,momoModeTotal,bankModeTotal,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,
+        totalSoldKg,grossSales,effectiveSalesTotal,salesCashCollected,cashModeTotal,momoModeTotal,bankModeTotal,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,
         allanBalanceDue,totalPaidToAllan,liveCashDrawer,totalAssets,netBusinessWorth
       };
     }
@@ -2197,7 +2221,7 @@
         <tr><td>Total Production Revenue</td><td>Flour + bran at batch prices</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
         <tr><td>Packaging Cost (Production)</td><td>Bags packed</td><td class="num">${fmtUgx(t.totalProdPkgCost)}</td></tr>
         <tr><td>Daily Operational Expenditures</td><td>All logged expenses</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
-        <tr><td>Gross Sales Revenue</td><td>Sold kg &times; price</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
+        <tr><td>Total Sales Revenue</td><td>Cash/MoMo/Bank + Credit</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td></tr>
       `;
 
       document.getElementById('execOpsBody').innerHTML = `
@@ -2219,7 +2243,7 @@
         <tr><td>Adjusted Production P&amp;L</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td></tr>
         <tr><td>Flour Produced &amp; Yield %</td><td class="num">${fmt(t.totalFlourKg)} Kg (${t.overallFlourYieldPct.toFixed(1)}%)</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
         <tr><td>Bran Produced</td><td class="num">${fmt(t.totalBranKg)} Kg</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
-        <tr><td>Gross Sales</td><td class="num">${fmtUgx(t.grossSales)}</td><td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td><td class="num">${fmtUgx(t.grossSales - state.mtdReference.lmtdSales)}</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
+        <tr><td>Total Sales (Cash/MoMo/Bank + Credit)</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td><td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td><td class="num">${fmtUgx(t.effectiveSalesTotal - state.mtdReference.lmtdSales)}</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.effectiveSalesTotal)}</td></tr>
       `;
 
       document.getElementById('prodKpis').innerHTML = `
@@ -2284,9 +2308,14 @@
             const u = meta.isBran ? 'Kg' : 'unit(s)';
             const onTruck = Math.max(0, Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits));
             const status = onTruck <= 0 ? '<span class="badge badge-green">Closed</span>' : '<span class="badge badge-amber">Out on Route</span>';
-            return `<tr><td>${d.date}</td><td><strong>${d.route}</strong></td><td>${d.sku}</td><td class="num">${fmt(d.loadedUnits)} ${u}</td><td class="num">${fmt(d.soldUnits)} ${u}</td><td class="num">${fmt(d.returnedUnits)} ${u}</td><td class="num"><strong>${fmt(onTruck)} ${u}</strong></td><td>${status}</td><td>${onTruck>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="recordDispatchSale('${d.id}')">Log Sale</button> <button type="button" class="btn btn-light btn-sm" onclick="recordDispatchReturn('${d.id}')">Return</button>`:'Done'}</td></tr>`;
+            const actions = [
+              onTruck>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="recordDispatchSale('${d.id}')">Log Sale</button>` : '',
+              onTruck>0?`<button type="button" class="btn btn-light btn-sm" onclick="recordDispatchReturn('${d.id}')">Return</button>` : '',
+              `<button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('dispatches',selectedDispatchIds,'${d.id}','route dispatch')">Delete</button>`
+            ].filter(Boolean).join(' ');
+            return `<tr><td><input type="checkbox" ${selectedDispatchIds.has(d.id)?'checked':''} onchange="toggleSelect(selectedDispatchIds,'${d.id}',this.checked)" /></td><td>${d.date}</td><td><strong>${d.route}</strong></td><td>${d.sku}</td><td class="num">${fmt(d.loadedUnits)} ${u}</td><td class="num">${fmt(d.soldUnits)} ${u}</td><td class="num">${fmt(d.returnedUnits)} ${u}</td><td class="num"><strong>${fmt(onTruck)} ${u}</strong></td><td>${status}</td><td>${actions}</td></tr>`;
           }).join('')
-        : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">No route dispatches logged yet.</td></tr>';
+        : '<tr><td colspan="10" style="text-align:center;color:var(--muted);">No route dispatches logged yet.</td></tr>';
 
       const salesByDate = new Map();
       state.sales.forEach(s => { if (!salesByDate.has(s.date)) salesByDate.set(s.date, []); salesByDate.get(s.date).push(s); });
@@ -2309,7 +2338,7 @@
           <td><strong>${d}</strong></td>
           <td class="num">${fmt(u)}</td>
           <td class="num">${fmt(kg)} Kg</td>
-          <td class="num"><strong>${fmtUgx(g)}</strong></td>
+          <td class="num"><strong>${fmtUgx(ca + creditOut)}</strong></td>
           <td class="num">${fmtUgx(ca + repaidIn)}</td>
           <td class="num">${fmtUgx(exp)}</td>
           <td class="num"><strong class="${net>=0?'profit-text':'loss-text'}">${fmtUgx(net)}</strong></td>
