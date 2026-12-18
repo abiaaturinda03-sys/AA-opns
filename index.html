@@ -514,10 +514,18 @@
         </h2>
         <form id="saleForm" onsubmit="handleSaleBatchSubmit(event)">
           <input type="hidden" id="saleEditId" value="" />
-          <div class="form-grid" style="max-width:820px; margin-bottom:12px;">
+          <div class="form-grid" style="max-width:960px; margin-bottom:12px;">
             <div class="form-group"><label for="saleDate">Date</label><input type="date" id="saleDate" required onchange="updateSalePreview()" /></div>
             <div class="form-group"><label for="saleCustomer">Customer / Route Note</label><input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" /></div>
-            <div class="form-group"><label for="saleCashCollected">Cash / MoMo Collected (UGX)</label><input type="number" id="saleCashCollected" step="any" min="0" placeholder="Defaults to Gross Sale" oninput="updateSalePreview()" /></div>
+            <div class="form-group">
+              <label for="salePaymentMode">Settlement Channel</label>
+              <select id="salePaymentMode" onchange="updateSalePreview()">
+                <option value="Cash" selected>Cash</option>
+                <option value="MTN MoMo">MTN MoMo</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="saleCashCollected">Amount Collected (UGX)</label><input type="number" id="saleCashCollected" step="any" min="0" placeholder="Defaults to Gross Sale" oninput="updateSalePreview()" /></div>
           </div>
 
           <div id="saleSkuRowsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -544,10 +552,10 @@
                 <th class="num">Total Units</th>
                 <th class="num">Total Sold (Kg)</th>
                 <th class="num">Total Day Sales</th>
-                <th class="num">Cash/MoMo</th>
+                <th class="num">Cash/MoMo/Bank + Repaid</th>
                 <th class="num">Day's Exp.</th>
                 <th class="num">Net Cash</th>
-                <th class="num">Credit</th>
+                <th class="num">Credit Issued</th>
                 <th>Details</th>
               </tr>
             </thead>
@@ -910,6 +918,7 @@
   <script>
     const STORAGE_KEY = 'aa_distributors_tracker_v2026_fresh';
     const DEFAULT_BAG_COSTS = { '5kg': 600, '10kg': 680, '25kg': 860, '50kg': 1250 };
+    const SALE_PAYMENT_MODES = ['Cash', 'MTN MoMo', 'Bank Transfer'];
     const SALE_SKU_OPTIONS = [
       { label: 'Maize Flour (5Kg Bags)', unitKg: 5, bagSize: '5kg', isBran: false },
       { label: 'Maize Flour (10Kg Bags)', unitKg: 10, bagSize: '10kg', isBran: false },
@@ -1024,6 +1033,8 @@
       return SALE_SKU_OPTIONS.find(o => o.label === name) || ((name || '').toLowerCase().includes('5kg') ? SALE_SKU_OPTIONS[0] : SALE_SKU_OPTIONS[4]);
     }
     function getExpendituresForDate(d) { return state.expenditures.filter(x => x.date === d).reduce((s, x) => s + Number(x.amount || 0), 0); }
+    function getCreditIssuedForDate(d) { return state.credits.filter(c => c.date === d).reduce((s, c) => s + Number(c.amount || 0), 0); }
+    function getRepaymentsForDate(d) { return state.repayments.filter(r => r.date === d).reduce((s, r) => s + Number(r.amount || 0), 0); }
     function getUserPassword(role) { return (state.passwords && state.passwords[role]) || BASELINE_STATE.passwords[role]; }
     function isAbia() { return state.activeRole === 'Abia'; }
     function isDirector() { return state.activeRole === 'Abia' || state.activeRole === 'Abel'; }
@@ -1294,10 +1305,29 @@
     }
 
     function toggleBatchClosed(batchId) {
-      const b = state.millingBatches.find(x => x.id === batchId); if (!b) return;
-      b.batchClosed = !Boolean(b.batchClosed);
-      addAudit(`${b.batchClosed ? 'Closed' : 'Reopened'} batch ${b.batchId}`);
-      saveState(); renderAll(); showToast(b.batchClosed ? 'Batch marked as Closed.' : 'Batch reopened for remaining stages.');
+      const b = state.millingBatches.find(x => x.id === batchId);
+      if (!b) return;
+
+      const isCurrentlyClosed = Boolean(b.batchClosed);
+      const applyToggle = () => {
+        b.batchClosed = !isCurrentlyClosed;
+        addAudit(`${b.batchClosed ? 'Closed' : 'Reopened'} batch ${b.batchId}`);
+        saveState();
+        renderAll();
+        showToast(b.batchClosed ? 'Batch marked as Closed.' : 'Batch reopened for remaining stages.');
+      };
+
+      if (isCurrentlyClosed) {
+        requestAuth(
+          'Director Verification Required',
+          `Enter Abia's password to reopen closed batch ${b.batchId}.`,
+          ['Abia'],
+          applyToggle
+        );
+        return;
+      }
+
+      applyToggle();
     }
 
     function openCleanStageModal(batchId) {
@@ -1445,15 +1475,17 @@
       const qty = Number(rawQty);
       if (!(qty > 0) || qty > onTruck + 0.001) { alert(`Enter a valid quantity up to ${fmt(onTruck)} ${u}.`); return; }
       const grossSale = qty * meta.unitKg * Number(d.pricePerKg || 0);
-      const rawCash = prompt(`Cash/MoMo collected (UGX) — Gross: ${fmtUgx(grossSale)}:`, String(Math.round(grossSale)));
+      const rawCash = prompt(`Amount collected (UGX) — Gross: ${fmtUgx(grossSale)}:`, String(Math.round(grossSale)));
       if (rawCash === null) return;
+      const rawMode = prompt('Payment channel (Cash / MTN MoMo / Bank Transfer):', 'Cash');
+      const paymentMode = SALE_PAYMENT_MODES.includes((rawMode || '').trim()) ? rawMode.trim() : 'Cash';
       d.soldUnits = Number(d.soldUnits || 0) + qty;
       state.sales.unshift({
         id: 'sl-dp-' + Date.now(), dispatchRefId: d.id, date: new Date().toISOString().slice(0, 10),
         product: d.sku, unitsCount: qty, pricePerKg: Number(d.pricePerKg || 0),
-        cashCollected: Math.max(0, Number(rawCash || 0)), customer: `${d.route} (Dispatch)`
+        cashCollected: Math.max(0, Number(rawCash || 0)), paymentMode, customer: `${d.route} (Dispatch)`
       });
-      addAudit(`Dispatch sale: ${fmt(qty)} ${u} of ${d.sku} (${d.route})`);
+      addAudit(`Dispatch sale: ${fmt(qty)} ${u} of ${d.sku} (${d.route}) via ${paymentMode}`);
       saveState(); renderAll(); showToast('Sale logged & truck balance updated.');
     }
     function recordDispatchReturn(id) {
@@ -1471,15 +1503,25 @@
       saveState(); renderAll(); showToast('Return recorded. Stock back in store.');
     }
 
-    // --- SALES ---
+    function restoreDispatchesForSales(deletedSales) {
+      deletedSales.forEach(s => {
+        if (!s || !s.dispatchRefId) return;
+        const d = state.dispatches.find(x => x.id === s.dispatchRefId);
+        if (!d) return;
+        d.soldUnits = Math.max(0, Number(d.soldUnits || 0) - Number(s.unitsCount || 0));
+      });
+    }
+
+    // --- SALES (NO PHANTOM CREDIT; SETTLES AS CASH / MTN MOMO / BANK TRANSFER) ---
     function calcSale(s) {
       const meta = getSkuMeta(s.product);
       const unitsCount = Number(s.unitsCount ?? 0);
       const soldKg = unitsCount * meta.unitKg;
       const pricePerKg = Number(s.pricePerKg || 0);
       const grossSale = soldKg * pricePerKg;
+      const paymentMode = SALE_PAYMENT_MODES.includes(s.paymentMode) ? s.paymentMode : 'Cash';
       const cashCollected = (s.cashCollected !== undefined && s.cashCollected !== null && s.cashCollected !== '') ? Number(s.cashCollected) : grossSale;
-      return { unitsCount, soldKg, pricePerKg, grossSale, cashCollected, creditAmount: Math.max(0, grossSale - cashCollected), isBran: meta.isBran };
+      return { unitsCount, soldKg, pricePerKg, grossSale, cashCollected, paymentMode, creditAmount: 0, isBran: meta.isBran };
     }
 
     function addSaleSkuRow(data = {}) {
@@ -1514,6 +1556,7 @@
     function updateSalePreview() {
       const dateStr = document.getElementById('saleDate').value;
       const cashRaw = document.getElementById('saleCashCollected').value;
+      const paymentMode = document.getElementById('salePaymentMode')?.value || 'Cash';
       const rows = collectSaleDraftRows();
       const totalUnits = rows.reduce((s, r) => s + r.unitsCount, 0);
       const totalKg = rows.reduce((s, r) => s + r.calcKg, 0);
@@ -1524,7 +1567,7 @@
       document.getElementById('saleDraftBadge').textContent = `${rows.length} SKU ${rows.length === 1 ? 'Row' : 'Rows'} Ready`;
       document.getElementById('salePreview').innerHTML = `
         <span>Units: <strong>${fmt(totalUnits)}</strong></span><span>Weight: <strong>${fmt(totalKg)} Kg</strong></span>
-        <span>Day Sales: <strong>${fmtUgx(totalGross)}</strong></span><span>Cash/MoMo: <strong>${fmtUgx(totalCash)}</strong></span>
+        <span>Day Sales: <strong>${fmtUgx(totalGross)}</strong></span><span>${paymentMode}: <strong>${fmtUgx(totalCash)}</strong></span>
         <span>Day Exp.: <strong>${fmtUgx(dayExp)}</strong></span><span>Net Cash: <strong class="${netCash>=0?'pnl-pos':'pnl-neg'}">${fmtUgx(netCash)}</strong></span>
       `;
     }
@@ -1534,6 +1577,7 @@
       const editId = document.getElementById('saleEditId').value;
       const date = document.getElementById('saleDate').value;
       const customer = document.getElementById('saleCustomer').value.trim();
+      const paymentMode = document.getElementById('salePaymentMode').value || 'Cash';
       const cashRaw = document.getElementById('saleCashCollected').value;
       const valid = collectSaleDraftRows().filter(r => r.unitsCount > 0 || r.pricePerKg > 0);
       if (!valid.length) { alert('Enter at least one SKU row.'); return; }
@@ -1543,16 +1587,19 @@
         const first = valid[0];
         requestAuth('Verify Edit', 'Enter your password to edit this sale.', [state.activeRole, 'Abia', 'Abel'], () => {
           const i = state.sales.findIndex(x => x.id === editId);
-          if (i >= 0) state.sales[i] = { id: editId, date, product: first.product, unitsCount: first.unitsCount, pricePerKg: first.pricePerKg, cashCollected: cashRaw !== '' ? Number(cashRaw) : first.calcGross, customer };
-          addAudit(`Edited sale ${first.product}`); saveState(); resetSaleForm(); renderAll(); showToast('Sale updated.');
+          if (i >= 0) {
+            const prev = state.sales[i];
+            state.sales[i] = { ...prev, id: editId, date, product: first.product, unitsCount: first.unitsCount, pricePerKg: first.pricePerKg, cashCollected: cashRaw !== '' ? Number(cashRaw) : first.calcGross, paymentMode, customer };
+          }
+          addAudit(`Edited sale ${first.product} (${paymentMode})`); saveState(); resetSaleForm(); renderAll(); showToast('Sale updated.');
         });
         return;
       }
       valid.reverse().forEach((r, idx) => {
         const rowCash = batchGross > 0 ? Math.round(batchCash * (r.calcGross / batchGross)) : (idx === 0 ? batchCash : 0);
-        state.sales.unshift({ id: 'sl-' + Date.now() + '-' + idx, date, product: r.product, unitsCount: r.unitsCount, pricePerKg: r.pricePerKg, cashCollected: rowCash, customer });
+        state.sales.unshift({ id: 'sl-' + Date.now() + '-' + idx, date, product: r.product, unitsCount: r.unitsCount, pricePerKg: r.pricePerKg, cashCollected: rowCash, paymentMode, customer });
       });
-      addAudit(`Logged ${valid.length} SKU sale(s) for ${date}`); saveState(); resetSaleForm(); renderAll(); showToast('Sales saved.');
+      addAudit(`Logged ${valid.length} SKU sale(s) for ${date} via ${paymentMode}`); saveState(); resetSaleForm(); renderAll(); showToast('Sales saved.');
     }
 
     function editSaleEntry(id) {
@@ -1562,6 +1609,7 @@
         document.getElementById('saleEditId').value = s.id;
         document.getElementById('saleDate').value = s.date;
         document.getElementById('saleCustomer').value = s.customer || '';
+        document.getElementById('salePaymentMode').value = c.paymentMode || 'Cash';
         document.getElementById('saleCashCollected').value = c.cashCollected;
         document.getElementById('saleSkuRowsContainer').innerHTML = '';
         addSaleSkuRow({ product: s.product, unitsCount: c.unitsCount, pricePerKg: c.pricePerKg });
@@ -1574,6 +1622,7 @@
       document.getElementById('saleEditId').value = '';
       document.getElementById('saleCustomer').value = '';
       document.getElementById('saleCashCollected').value = '';
+      document.getElementById('salePaymentMode').value = 'Cash';
       document.getElementById('saleSkuRowsContainer').innerHTML = '';
       addSaleSkuRow();
       document.getElementById('addSaleSkuBtn').style.display = '';
@@ -1830,7 +1879,8 @@
         ['Total Bran Produced (Kg)', t.totalBranKg],
         ['Total Production Loss (Kg)', t.totalProductionLossKg],
         ['Total Gross Sales (UGX)', Math.round(t.grossSales)],
-        ['Total Cash/MoMo Collected (UGX)', Math.round(t.cashCollected)],
+        ['Total Cash/MoMo/Bank Collected (UGX)', Math.round(t.cashCollected)],
+        ['Total Credits Issued (UGX)', Math.round(t.totalCreditIssued)],
         ['Total Paid to ALLAN (UGX)', Math.round(t.totalPaidToAllan)],
         ['Total Packaging Cash Outflow (UGX)', Math.round(t.totalPkgCashOutflow)],
         ['Total Expenditures (UGX)', Math.round(t.totalOpex)],
@@ -1867,9 +1917,9 @@
 
       const salesRows = state.sales.map(s => {
         const c = calcSale(s);
-        return { Date: s.date, SKU: s.product, Customer_Route: s.customer || '', Packagings_Units: c.unitsCount, Sold_Kg: c.soldKg, Price_Per_Kg_UGX: c.pricePerKg, Gross_Sale_UGX: Math.round(c.grossSale), Cash_MoMo_UGX: Math.round(c.cashCollected), Credit_UGX: Math.round(c.creditAmount) };
+        return { Date: s.date, SKU: s.product, Customer_Route: s.customer || '', Payment_Channel: c.paymentMode, Packagings_Units: c.unitsCount, Sold_Kg: c.soldKg, Price_Per_Kg_UGX: c.pricePerKg, Gross_Sale_UGX: Math.round(c.grossSale), Collected_UGX: Math.round(c.cashCollected) };
       });
-      appendJsonSheet('Sales', salesRows, ['Date','SKU','Customer_Route','Packagings_Units','Sold_Kg','Price_Per_Kg_UGX','Gross_Sale_UGX','Cash_MoMo_UGX','Credit_UGX']);
+      appendJsonSheet('Sales', salesRows, ['Date','SKU','Customer_Route','Payment_Channel','Packagings_Units','Sold_Kg','Price_Per_Kg_UGX','Gross_Sale_UGX','Collected_UGX']);
 
       const creditRows = state.credits.map(cr => {
         const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((sum, r) => sum + Number(r.amount || 0), 0);
@@ -1908,6 +1958,61 @@
       });
       appendJsonSheet('ALLAN Supplier', supRows, ['Txn_ID','Date','Type','Mode','Notes','Supplied_UGX','Paid_UGX','Running_Balance_UGX']);
 
+      // --- Daily Cash Reconciliation Sheet ---
+      const cashDates = Array.from(new Set([
+        ...state.sales.map(s => s.date),
+        ...state.credits.map(c => c.date),
+        ...state.repayments.map(r => r.date),
+        ...state.expenditures.map(x => x.date),
+        ...state.supplierTxns.filter(tx => Number(tx.paidAmount || 0) > 0).map(tx => tx.date),
+        ...state.packagingRestocks.filter(p => (p.mode || 'Cash') !== 'Credit').map(p => p.date)
+      ])).filter(Boolean).sort();
+
+      let rollingCash = Number(state.openingCash || 0);
+      const cashReconRows = cashDates.map(d => {
+        const openCash = rollingCash;
+        const salesCash = state.sales
+          .filter(s => s.date === d)
+          .reduce((sum, s) => sum + Number(calcSale(s).cashCollected || 0), 0);
+        const creditsIssued = state.credits
+          .filter(c => c.date === d)
+          .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const repaymentsIn = state.repayments
+          .filter(r => r.date === d)
+          .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const opexOut = state.expenditures
+          .filter(x => x.date === d)
+          .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+        const allanPaid = state.supplierTxns
+          .filter(tx => tx.date === d)
+          .reduce((sum, tx) => sum + Number(tx.paidAmount || 0), 0);
+        const pkgCash = state.packagingRestocks
+          .filter(p => p.date === d && (p.mode || 'Cash') !== 'Credit')
+          .reduce((sum, p) => sum + Number(p.qty || 0) * Number(p.unitCost || getBagRate(p.size)), 0);
+
+        const netChange = salesCash + repaymentsIn - creditsIssued - opexOut - allanPaid - pkgCash;
+        rollingCash = openCash + netChange;
+
+        return {
+          Date: d,
+          Opening_Cash_UGX: Math.round(openCash),
+          Sales_Cash_MoMo_Bank_UGX: Math.round(salesCash),
+          Repayments_In_UGX: Math.round(repaymentsIn),
+          Credits_Issued_UGX: Math.round(creditsIssued),
+          OpEx_UGX: Math.round(opexOut),
+          ALLAN_Paid_UGX: Math.round(allanPaid),
+          Packaging_Cash_UGX: Math.round(pkgCash),
+          Net_Change_UGX: Math.round(netChange),
+          Closing_Cash_UGX: Math.round(rollingCash)
+        };
+      });
+
+      appendJsonSheet('Daily Cash Recon', cashReconRows, [
+        'Date', 'Opening_Cash_UGX', 'Sales_Cash_MoMo_Bank_UGX', 'Repayments_In_UGX',
+        'Credits_Issued_UGX', 'OpEx_UGX', 'ALLAN_Paid_UGX', 'Packaging_Cash_UGX',
+        'Net_Change_UGX', 'Closing_Cash_UGX'
+      ]);
+
       const auditRows = state.auditLogs.map(a => ({ Timestamp: a.time, Role: a.role, Action: a.action }));
       appendJsonSheet('Audit Trail', auditRows, ['Timestamp','Role','Action']);
 
@@ -1929,6 +2034,10 @@
     function bulkDelete(field, set, label) {
       const ids = Array.from(set); if (!ids.length) return;
       requestAuth('Confirm Bulk Delete', `Enter password to permanently delete ${ids.length} ${label}.`, [state.activeRole, 'Abia', 'Abel'], () => {
+        if (field === 'sales') {
+          const removed = state.sales.filter(x => set.has(x.id));
+          restoreDispatchesForSales(removed);
+        }
         state[field] = state[field].filter(x => !set.has(x.id));
         if (field === 'millingBatches') state.supplierTxns = state.supplierTxns.filter(t => !ids.includes(t.batchRefId));
         if (field === 'credits') state.repayments = state.repayments.filter(r => !ids.includes(r.creditId));
@@ -1978,7 +2087,17 @@
       const overallFlourYieldPct = totalAfterCleanKg > 0 ? (totalFlourKg / totalAfterCleanKg) * 100 : 0;
 
       let totalSoldKg=0,flourSoldKg=0,branSoldKg=0,grossSales=0,salesCashCollected=0;
-      state.sales.forEach(s => { const c = calcSale(s); totalSoldKg += c.soldKg; if (c.isBran) branSoldKg += c.soldKg; else flourSoldKg += c.soldKg; grossSales += c.grossSale; salesCashCollected += c.cashCollected; });
+      let cashModeTotal=0,momoModeTotal=0,bankModeTotal=0;
+      state.sales.forEach(s => {
+        const c = calcSale(s);
+        totalSoldKg += c.soldKg;
+        if (c.isBran) branSoldKg += c.soldKg; else flourSoldKg += c.soldKg;
+        grossSales += c.grossSale;
+        salesCashCollected += c.cashCollected;
+        if (c.paymentMode === 'MTN MoMo') momoModeTotal += c.cashCollected;
+        else if (c.paymentMode === 'Bank Transfer') bankModeTotal += c.cashCollected;
+        else cashModeTotal += c.cashCollected;
+      });
 
       const flourInStoreKg = Math.max(0, totalFlourKg - flourSoldKg);
       const branInStoreKg = Math.max(0, totalBranKg - branSoldKg);
@@ -2011,7 +2130,13 @@
       });
 
       const cashCollected = salesCashCollected + totalRepayments;
-      const liveCashDrawer = Number(state.openingCash||0) + cashCollected - totalOpex - totalPaidToAllan - totalPkgCashOutflow;
+      const liveCashDrawer =
+        Number(state.openingCash || 0) +
+        cashCollected -
+        totalCreditIssued -
+        totalOpex -
+        totalPaidToAllan -
+        totalPkgCashOutflow;
       const totalAssets = totalStockValue + liveCashDrawer + openCreditBalance;
       const netBusinessWorth = totalAssets - allanBalanceDue;
 
@@ -2020,7 +2145,7 @@
         unmilledMaizeKg,unmilledMaizeValue,flourSoldKg,branSoldKg,flourInStoreKg,branInStoreKg,flourInStoreValue,branInStoreValue,
         latestFlourPrice,latestBranPrice,usedBySize,totalPkgClosingValue,totalPkgCashOutflow,totalPkgCreditDue,totalStockValue,
         totalMaizeCost,totalPowerCost,totalLabourCost,totalProdPkgCost,totalBatchRevenue,rawBatchProfitLoss,adjustedBatchProfitLoss,
-        totalSoldKg,grossSales,salesCashCollected,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,
+        totalSoldKg,grossSales,salesCashCollected,cashModeTotal,momoModeTotal,bankModeTotal,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,
         allanBalanceDue,totalPaidToAllan,liveCashDrawer,totalAssets,netBusinessWorth
       };
     }
@@ -2050,7 +2175,7 @@
       document.getElementById('dashboardKpis').innerHTML = `
         <div class="kpi-card green"><div class="label">Estimated Net Business Worth</div><div class="value ${worthCls}">${fmtUgx(t.netBusinessWorth)}</div><div class="sub">Assets ${fmtUgx(t.totalAssets)} &minus; ALLAN ${fmtUgx(t.allanBalanceDue)}</div></div>
         <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Adjusted Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
-        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">Coll ${fmtUgx(t.cashCollected)} &minus; Exp &minus; ALLAN Paid &minus; Pkg Cash</div></div>
+        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">Coll ${fmtUgx(t.cashCollected)} &minus; Credit ${fmtUgx(t.totalCreditIssued)} &minus; Exp &minus; ALLAN Paid &minus; Pkg Cash</div></div>
         <div class="kpi-card amber"><div class="label">Total Stock Value</div><div class="value">${fmtUgx(t.totalStockValue)}</div><div class="sub">Raw ${fmtUgx(t.unmilledMaizeValue)} &bull; Flour ${fmtUgx(t.flourInStoreValue)} &bull; Bran ${fmtUgx(t.branInStoreValue)} &bull; Pkg ${fmtUgx(t.totalPkgClosingValue)}</div></div>
       `;
 
@@ -2060,7 +2185,7 @@
           <td>Raw Maize ${fmt(t.unmilledMaizeKg)} Kg (${fmtUgx(t.unmilledMaizeValue)}) &bull; Flour ${fmt(t.flourInStoreKg)} Kg (${fmtUgx(t.flourInStoreValue)}) &bull; Bran ${fmt(t.branInStoreKg)} Kg (${fmtUgx(t.branInStoreValue)}) &bull; Pkg ${fmtUgx(t.totalPkgClosingValue)}</td>
           <td class="num">${fmtUgx(t.totalStockValue)}</td>
         </tr>
-        <tr><td><strong>Actual Cash on Hand</strong></td><td>Coll ${fmtUgx(t.cashCollected)} &minus; Exp ${fmtUgx(t.totalOpex)} &minus; ALLAN Paid ${fmtUgx(t.totalPaidToAllan)} &minus; Pkg Cash ${fmtUgx(t.totalPkgCashOutflow)}</td><td class="num">${fmtUgx(t.liveCashDrawer)}</td></tr>
+        <tr><td><strong>Actual Cash on Hand</strong></td><td>Coll ${fmtUgx(t.cashCollected)} &minus; Credit ${fmtUgx(t.totalCreditIssued)} &minus; Exp ${fmtUgx(t.totalOpex)} &minus; ALLAN Paid ${fmtUgx(t.totalPaidToAllan)} &minus; Pkg Cash ${fmtUgx(t.totalPkgCashOutflow)}</td><td class="num">${fmtUgx(t.liveCashDrawer)}</td></tr>
         <tr><td><strong>Open Customer Credit</strong></td><td>Issued &minus; Repayments</td><td class="num">${fmtUgx(t.openCreditBalance)}</td></tr>
         <tr><td><strong>Less: ALLAN Supplier Payable</strong></td><td>Paid to date: ${fmtUgx(t.totalPaidToAllan)}</td><td class="num"><span class="loss-text">-${fmtUgx(t.allanBalanceDue)}</span></td></tr>
         <tr><td><strong>Memo: Unpaid Credit Packaging</strong></td><td>Excluded from cash deduction (informational)</td><td class="num">${fmtUgx(t.totalPkgCreditDue)}</td></tr>
@@ -2145,9 +2270,9 @@
       }).join('');
 
       document.getElementById('salesKpis').innerHTML = `
-        <div class="kpi-card green"><div class="label">Cash / MoMo Collected</div><div class="value">${fmtUgx(t.salesCashCollected)}</div><div class="sub">+ ${fmtUgx(t.totalRepayments)} repaid</div></div>
+        <div class="kpi-card green"><div class="label">Sales Cash / MoMo / Bank</div><div class="value">${fmtUgx(t.salesCashCollected)}</div><div class="sub">Cash ${fmtUgx(t.cashModeTotal)} &bull; MoMo ${fmtUgx(t.momoModeTotal)} &bull; Bank ${fmtUgx(t.bankModeTotal)}</div></div>
         <div class="kpi-card red"><div class="label">Total Expenditures</div><div class="value">${fmtUgx(t.totalOpex)}</div></div>
-        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div></div>
+        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">+ ${fmtUgx(t.totalRepayments)} repaid &minus; ${fmtUgx(t.totalCreditIssued)} credit</div></div>
         <div class="kpi-card amber"><div class="label">Total Sold Weight</div><div class="value">${fmt(t.totalSoldKg)} Kg</div><div class="sub">Flour left: ${fmt(t.flourInStoreKg)} Kg</div></div>
       `;
 
@@ -2165,14 +2290,34 @@
 
       const salesByDate = new Map();
       state.sales.forEach(s => { if (!salesByDate.has(s.date)) salesByDate.set(s.date, []); salesByDate.get(s.date).push(s); });
-      document.getElementById('salesDailyBody').innerHTML = Array.from(salesByDate.keys()).sort((a,b)=>b.localeCompare(a)).map(d => {
-        const items = salesByDate.get(d);
-        let u=0,kg=0,g=0,ca=0,cr=0;
-        items.forEach(s=>{const c=calcSale(s);u+=c.unitsCount;kg+=c.soldKg;g+=c.grossSale;ca+=c.cashCollected;cr+=c.creditAmount;});
-        const exp = getExpendituresForDate(d); const net = ca - exp; const open = expandedSalesDates.has(d);
-        let html = `<tr><td><strong>${d}</strong></td><td class="num">${fmt(u)}</td><td class="num">${fmt(kg)} Kg</td><td class="num"><strong>${fmtUgx(g)}</strong></td><td class="num">${fmtUgx(ca)}</td><td class="num">${fmtUgx(exp)}</td><td class="num"><strong class="${net>=0?'profit-text':'loss-text'}">${fmtUgx(net)}</strong></td><td class="num">${fmtUgx(cr)}</td><td><button type="button" class="btn btn-light btn-sm" onclick="expandedSalesDates.${open?'delete':'add'}('${d}');renderAll();">${open?'Hide SKUs':`View SKUs (${items.length})`}</button></td></tr>`;
+      const allSalesCashDates = Array.from(new Set([
+        ...state.sales.map(s => s.date),
+        ...state.credits.map(c => c.date),
+        ...state.repayments.map(r => r.date)
+      ])).filter(Boolean).sort((a,b) => b.localeCompare(a));
+
+      document.getElementById('salesDailyBody').innerHTML = allSalesCashDates.map(d => {
+        const items = salesByDate.get(d) || [];
+        let u=0,kg=0,g=0,ca=0;
+        items.forEach(s=>{const c=calcSale(s);u+=c.unitsCount;kg+=c.soldKg;g+=c.grossSale;ca+=c.cashCollected;});
+        const exp = getExpendituresForDate(d);
+        const creditOut = getCreditIssuedForDate(d);
+        const repaidIn = getRepaymentsForDate(d);
+        const net = ca + repaidIn - creditOut - exp;
+        const open = expandedSalesDates.has(d);
+        let html = `<tr>
+          <td><strong>${d}</strong></td>
+          <td class="num">${fmt(u)}</td>
+          <td class="num">${fmt(kg)} Kg</td>
+          <td class="num"><strong>${fmtUgx(g)}</strong></td>
+          <td class="num">${fmtUgx(ca + repaidIn)}</td>
+          <td class="num">${fmtUgx(exp)}</td>
+          <td class="num"><strong class="${net>=0?'profit-text':'loss-text'}">${fmtUgx(net)}</strong></td>
+          <td class="num">${fmtUgx(creditOut)}</td>
+          <td>${items.length ? `<button type="button" class="btn btn-light btn-sm" onclick="expandedSalesDates.${open?'delete':'add'}('${d}');renderAll();">${open?'Hide SKUs':`View SKUs (${items.length})`}</button>` : '<span class="badge badge-blue">Ledger Only</span>'}</td>
+        </tr>`;
         if (open) {
-          html += `<tr class="detail-row"><td colspan="9"><table class="sub-table"><tbody>${items.map(s=>{const c=calcSale(s);return`<tr><td><input type="checkbox" ${selectedSaleIds.has(s.id)?'checked':''} onchange="toggleSelect(selectedSaleIds,'${s.id}',this.checked)" /></td><td><strong>${s.product}</strong>${s.customer?` &bull; ${s.customer}`:''}</td><td class="num">${fmt(c.unitsCount)}</td><td class="num">${fmt(c.soldKg)} Kg</td><td class="num">${fmtUgx(c.grossSale)}</td><td><button type="button" class="btn btn-light btn-sm" onclick="editSaleEntry('${s.id}')">Edit</button></td></tr>`;}).join('')}</tbody></table></td></tr>`;
+          html += `<tr class="detail-row"><td colspan="9"><table class="sub-table"><tbody>${items.map(s=>{const c=calcSale(s);return`<tr><td><input type="checkbox" ${selectedSaleIds.has(s.id)?'checked':''} onchange="toggleSelect(selectedSaleIds,'${s.id}',this.checked)" /></td><td><strong>${s.product}</strong> <span class="badge badge-blue">${c.paymentMode}</span>${s.customer?` &bull; ${s.customer}`:''}</td><td class="num">${fmt(c.unitsCount)}</td><td class="num">${fmt(c.soldKg)} Kg</td><td class="num">${fmtUgx(c.grossSale)}</td><td><button type="button" class="btn btn-light btn-sm" onclick="editSaleEntry('${s.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('sales',selectedSaleIds,'${s.id}','sale entry')">Delete</button></td></tr>`;}).join('')}</tbody></table></td></tr>`;
         }
         return html;
       }).join('');
