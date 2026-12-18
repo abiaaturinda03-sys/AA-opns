@@ -557,7 +557,7 @@
                 <th class="num">Total Units</th>
                 <th class="num">Total Sold (Kg)</th>
                 <th class="num">Total Day Sales</th>
-                <th class="num">Cash/MoMo/Bank + Repaid</th>
+                <th class="num">Credit Repaid</th>
                 <th class="num">Day's Exp.</th>
                 <th class="num">Net Cash</th>
                 <th class="num">Credit Issued</th>
@@ -2161,7 +2161,8 @@
       });
 
       const effectiveSalesTotal = grossSales;
-      const cashCollected = salesCashCollected + totalRepayments;
+      salesCashCollected = grossSales;
+      const cashCollected = grossSales + totalRepayments;
       const liveCashDrawer =
         Number(state.openingCash || 0) +
         cashCollected -
@@ -2229,7 +2230,7 @@
         <tr><td>Total Production Revenue</td><td>Flour + bran at batch prices</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
         <tr><td>Packaging Cost (Production)</td><td>Bags packed</td><td class="num">${fmtUgx(t.totalProdPkgCost)}</td></tr>
         <tr><td>Daily Operational Expenditures</td><td>All logged expenses</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
-        <tr><td>Total Sales (SKU Sum)</td><td>Cash/MoMo/Bank: ${fmtUgx(t.salesCashCollected)} &bull; Credit: ${fmtUgx(t.totalCreditIssued)}</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
+        <tr><td>Total Sales (SKU Sum)</td><td>Credit Issued: ${fmtUgx(t.totalCreditIssued)} &bull; Credit Repaid: ${fmtUgx(t.totalRepayments)}</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
       `;
 
       document.getElementById('execOpsBody').innerHTML = `
@@ -2302,7 +2303,7 @@
       }).join('');
 
       document.getElementById('salesKpis').innerHTML = `
-        <div class="kpi-card green"><div class="label">Sales Cash / MoMo / Bank</div><div class="value">${fmtUgx(t.salesCashCollected)}</div><div class="sub">Cash ${fmtUgx(t.cashModeTotal)} &bull; MoMo ${fmtUgx(t.momoModeTotal)} &bull; Bank ${fmtUgx(t.bankModeTotal)}</div></div>
+        <div class="kpi-card green"><div class="label">Total Sales (SKU Sum)</div><div class="value">${fmtUgx(t.grossSales)}</div><div class="sub">All logged SKU sales</div></div>
         <div class="kpi-card red"><div class="label">Total Expenditures</div><div class="value">${fmtUgx(t.totalOpex)}</div></div>
         <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">+ ${fmtUgx(t.totalRepayments)} repaid &minus; ${fmtUgx(t.totalCreditIssued)} credit</div></div>
         <div class="kpi-card amber"><div class="label">Total Sold Weight</div><div class="value">${fmt(t.totalSoldKg)} Kg</div><div class="sub">Flour left: ${fmt(t.flourInStoreKg)} Kg</div></div>
@@ -2340,14 +2341,14 @@
         const exp = getExpendituresForDate(d);
         const creditOut = getCreditIssuedForDate(d);
         const repaidIn = getRepaymentsForDate(d);
-        const net = ca + repaidIn - creditOut - exp;
+        const net = g + repaidIn - creditOut - exp;
         const open = expandedSalesDates.has(d);
         let html = `<tr>
           <td><strong>${d}</strong></td>
           <td class="num">${fmt(u)}</td>
           <td class="num">${fmt(kg)} Kg</td>
           <td class="num"><strong>${fmtUgx(g)}</strong></td>
-          <td class="num">${fmtUgx(ca + repaidIn)}</td>
+          <td class="num">${fmtUgx(repaidIn)}</td>
           <td class="num">${fmtUgx(exp)}</td>
           <td class="num"><strong class="${net>=0?'profit-text':'loss-text'}">${fmtUgx(net)}</strong></td>
           <td class="num">${fmtUgx(creditOut)}</td>
