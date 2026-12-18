@@ -182,9 +182,14 @@
     .pnl-pos { color: var(--brand-green-dark); font-weight: 800; }
     .pnl-neg { color: var(--danger); font-weight: 800; }
 
-    .table-wrap { width: 100%; overflow-x: auto; max-height: 500px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; max-height: 500px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
+    #tab-dashboard th, #tab-dashboard td { white-space: normal; word-break: break-word; min-width: 110px; }
+    #tab-dashboard .kpi-card .value, #tab-dashboard .kpi-card .sub { overflow-wrap: anywhere; word-break: break-word; }
+    body.edit-delete-disabled .btn-edit-action,
+    body.edit-delete-disabled .btn-delete-action,
+    body.edit-delete-disabled .bulk-bar { display: none !important; }
     th { background: linear-gradient(180deg, #e6f4fb, #d8eef8); color: var(--brand-blue-dark); font-weight: 700; position: sticky; top: 0; z-index: 2; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr:hover td { background: #f4fafe; }
@@ -233,6 +238,9 @@
     @media (max-width: 960px) { .sale-sku-row { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      #tab-dashboard .card { padding: 14px 12px; }
+      #tab-dashboard th, #tab-dashboard td { padding: 7px 8px; font-size: 0.78rem; }
       header.app-header { padding: 12px 14px; }
       .nav-tabs { gap: 6px; padding: 8px; }
       .tab-btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 9px 10px; font-size: 0.78rem; }
@@ -793,6 +801,7 @@
         <div class="admin-toolbar">
           <span id="roleBadge" class="badge badge-blue">Active: Abia</span>
           <span id="storageBadge" class="badge badge-green">Saved Locally</span>
+          <button type="button" class="btn btn-light btn-sm" id="toggleEditDeleteBtn" onclick="toggleEditDeleteButtons()">Edit &amp; Delete: OFF</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="exportJsonBackup()">Export JSON</button>
           <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('jsonImportFile').click()">Import JSON</button>
           <input type="file" id="jsonImportFile" accept=".json,application/json" style="display:none" onchange="importJsonBackup(event)" />
@@ -936,6 +945,7 @@
     const BASELINE_STATE = {
       gateUnlocked: false,
       directorPnlUnlocked: false,
+      editDeleteEnabled: false,
       passwords: { 'Gatekeeper': 'AA@2026', 'Abia': 'Abia@2026', 'Abel': 'Abel@2026', 'Operations Manager': 'Mgr@2026' },
       activeRole: 'Operations Manager',
       activeTab: 'mom',
@@ -1128,6 +1138,28 @@
       const cb = pendingAuthCallback;
       closeAuthModal();
       if (cb) cb(matched);
+    }
+
+    function syncEditDeleteUI() {
+      const enabled = Boolean(state.editDeleteEnabled);
+      document.body.classList.toggle('edit-delete-disabled', !enabled);
+      const btn = document.getElementById('toggleEditDeleteBtn');
+      if (btn) {
+        btn.textContent = enabled ? 'Edit & Delete: ON' : 'Edit & Delete: OFF';
+        btn.className = enabled ? 'btn btn-danger btn-sm' : 'btn btn-light btn-sm';
+      }
+    }
+
+    function toggleEditDeleteButtons() {
+      if (!isAbia()) {
+        alert('Only Abia can turn Edit & Delete buttons on or off.');
+        return;
+      }
+      state.editDeleteEnabled = !state.editDeleteEnabled;
+      addAudit(`${state.editDeleteEnabled ? 'Enabled' : 'Disabled'} Edit & Delete buttons globally`);
+      saveState();
+      syncEditDeleteUI();
+      showToast(state.editDeleteEnabled ? 'Edit & Delete buttons turned ON.' : 'Edit & Delete buttons turned OFF.');
     }
 
     function switchTab(tab) {
@@ -1744,6 +1776,69 @@
       else saveFn();
     }
 
+    function editCreditEntry(id) {
+      const c = state.credits.find(x => x.id === id);
+      if (!c) return;
+      requestAuth('Verify Edit', 'Enter your password to edit this credit entry.', [state.activeRole, 'Abia', 'Abel'], () => {
+        const customer = prompt('Customer Name:', c.customer || '');
+        if (customer === null) return;
+        const amountStr = prompt('Credit Amount (UGX):', String(c.amount || 0));
+        if (amountStr === null) return;
+        const date = prompt('Credit Date (YYYY-MM-DD):', c.date || '');
+        if (date === null) return;
+        const dueDate = prompt('Due Date (YYYY-MM-DD):', c.dueDate || '');
+        if (dueDate === null) return;
+        c.customer = customer.trim() || c.customer;
+        c.amount = Math.max(0, Number(amountStr) || c.amount);
+        c.date = date.trim() || c.date;
+        c.dueDate = dueDate.trim() || c.dueDate;
+        addAudit(`Edited credit entry for ${c.customer}`);
+        saveState(); renderAll(); showToast('Credit entry updated.');
+      });
+    }
+
+    function editOpexEntry(id) {
+      const x = state.expenditures.find(item => item.id === id);
+      if (!x) return;
+      requestAuth('Verify Edit', 'Enter your password to edit this expenditure.', [state.activeRole, 'Abia', 'Abel'], () => {
+        const date = prompt('Date (YYYY-MM-DD):', x.date || '');
+        if (date === null) return;
+        const category = prompt(`Category (${OPEX_CATEGORIES.join(' / ')}):`, x.category || 'Other Expenses');
+        if (category === null) return;
+        const amountStr = prompt('Amount (UGX):', String(x.amount || 0));
+        if (amountStr === null) return;
+        const note = prompt('Notes:', x.note || '');
+        if (note === null) return;
+        x.date = date.trim() || x.date;
+        x.category = category.trim() || x.category;
+        x.amount = Math.max(0, Number(amountStr) || x.amount);
+        x.note = note.trim();
+        addAudit(`Edited expenditure ${x.category} (${fmtUgx(x.amount)})`);
+        saveState(); renderAll(); showToast('Expenditure updated.');
+      });
+    }
+
+    function editSupplierEntry(id) {
+      const tx = state.supplierTxns.find(item => item.id === id);
+      if (!tx) return;
+      requestAuth('Verify Edit', 'Enter your password to edit this ALLAN ledger entry.', [state.activeRole, 'Abia', 'Abel'], () => {
+        const date = prompt('Date (YYYY-MM-DD):', tx.date || '');
+        if (date === null) return;
+        const suppliedStr = prompt('Supplied Amount (UGX):', String(tx.suppliedAmount || 0));
+        if (suppliedStr === null) return;
+        const paidStr = prompt('Paid Amount (UGX):', String(tx.paidAmount || 0));
+        if (paidStr === null) return;
+        const note = prompt('Notes:', tx.note || '');
+        if (note === null) return;
+        tx.date = date.trim() || tx.date;
+        tx.suppliedAmount = Math.max(0, Number(suppliedStr) || 0);
+        tx.paidAmount = Math.max(0, Number(paidStr) || 0);
+        tx.note = note.trim();
+        addAudit(`Edited ALLAN entry ${tx.txnId || tx.id}`);
+        saveState(); renderAll(); showToast('ALLAN ledger entry updated.');
+      });
+    }
+
     function editPkgRestock(id) {
       const item = state.packagingRestocks.find(x => x.id === id);
       if (!item) return;
@@ -2193,6 +2288,7 @@
 
     function renderAll() {
       document.getElementById('gatekeeperScreen').classList.toggle('hidden', Boolean(state.gateUnlocked));
+      syncEditDeleteUI();
       renderRateStrip();
       const t = computeTotals();
 
@@ -2289,8 +2385,8 @@
               ${c.unmilledCleanedKg>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="openMillStageModal('${b.id}')">+ Mill</button>`:''}
               <button type="button" class="btn btn-light btn-sm" onclick="toggleBatchClosed('${b.id}')">${c.isManuallyClosed?'Reopen':'Close Batch'}</button>
               <button type="button" class="btn btn-light btn-sm" onclick="expandedBatchIds.${isOpen?'delete':'add'}('${b.id}');renderAll();">${isOpen?'Hide Logs':'Logs'}</button>
-              <button type="button" class="btn btn-light btn-sm" onclick="editMillingBatch('${b.id}')">Edit</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('millingBatches',selectedMillingIds,'${b.id}','production batch')">Delete</button>
+              <button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editMillingBatch('${b.id}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('millingBatches',selectedMillingIds,'${b.id}','production batch')">Delete</button>
             </td>
           </tr>`;
         if (isOpen) {
@@ -2320,7 +2416,7 @@
             const actions = [
               onTruck>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="recordDispatchSale('${d.id}')">Log Sale</button>` : '',
               onTruck>0?`<button type="button" class="btn btn-light btn-sm" onclick="recordDispatchReturn('${d.id}')">Return</button>` : '',
-              `<button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('dispatches',selectedDispatchIds,'${d.id}','route dispatch')">Delete</button>`
+              `<button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('dispatches',selectedDispatchIds,'${d.id}','route dispatch')">Delete</button>`
             ].filter(Boolean).join(' ');
             return `<tr><td><input type="checkbox" ${selectedDispatchIds.has(d.id)?'checked':''} onchange="toggleSelect(selectedDispatchIds,'${d.id}',this.checked)" /></td><td>${d.date}</td><td><strong>${d.route}</strong></td><td>${d.sku}</td><td class="num">${fmt(d.loadedUnits)} ${u}</td><td class="num">${fmt(d.soldUnits)} ${u}</td><td class="num">${fmt(d.returnedUnits)} ${u}</td><td class="num"><strong>${fmt(onTruck)} ${u}</strong></td><td>${status}</td><td>${actions}</td></tr>`;
           }).join('')
@@ -2355,7 +2451,7 @@
           <td>${items.length ? `<button type="button" class="btn btn-light btn-sm" onclick="expandedSalesDates.${open?'delete':'add'}('${d}');renderAll();">${open?'Hide SKUs':`View SKUs (${items.length})`}</button>` : '<span class="badge badge-blue">Ledger Only</span>'}</td>
         </tr>`;
         if (open) {
-          html += `<tr class="detail-row"><td colspan="9"><table class="sub-table"><tbody>${items.map(s=>{const c=calcSale(s);return`<tr><td><input type="checkbox" ${selectedSaleIds.has(s.id)?'checked':''} onchange="toggleSelect(selectedSaleIds,'${s.id}',this.checked)" /></td><td><strong>${s.product}</strong> <span class="badge badge-blue">${c.paymentMode}</span>${s.customer?` &bull; ${s.customer}`:''}</td><td class="num">${fmt(c.unitsCount)}</td><td class="num">${fmt(c.soldKg)} Kg</td><td class="num">${fmtUgx(c.grossSale)}</td><td><button type="button" class="btn btn-light btn-sm" onclick="editSaleEntry('${s.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('sales',selectedSaleIds,'${s.id}','sale entry')">Delete</button></td></tr>`;}).join('')}</tbody></table></td></tr>`;
+          html += `<tr class="detail-row"><td colspan="9"><table class="sub-table"><tbody>${items.map(s=>{const c=calcSale(s);return`<tr><td><input type="checkbox" ${selectedSaleIds.has(s.id)?'checked':''} onchange="toggleSelect(selectedSaleIds,'${s.id}',this.checked)" /></td><td><strong>${s.product}</strong> <span class="badge badge-blue">${c.paymentMode}</span>${s.customer?` &bull; ${s.customer}`:''}</td><td class="num">${fmt(c.unitsCount)}</td><td class="num">${fmt(c.soldKg)} Kg</td><td class="num">${fmtUgx(c.grossSale)}</td><td><button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editSaleEntry('${s.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('sales',selectedSaleIds,'${s.id}','sale entry')">Delete</button></td></tr>`;}).join('')}</tbody></table></td></tr>`;
         }
         return html;
       }).join('');
@@ -2371,7 +2467,7 @@
           <td>${c.date}</td><td><strong>${c.customer}</strong></td><td>${c.dueDate}</td>
           <td class="num">${fmt(c.amount)}</td><td class="num">${fmt(c.paid)}</td><td class="num"><strong>${fmt(c.rem)}</strong></td>
           <td>${c.rem<=0?'<span class="badge badge-green">Paid</span>':'<span class="badge badge-red">Open</span>'}</td>
-          <td>${c.rem>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="quickSettleCredit('${c.id}')">Mark Paid</button>`:''} <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('credits',selectedCreditIds,'${c.id}','credit entry')">Delete</button></td>
+          <td>${c.rem>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="quickSettleCredit('${c.id}')">Mark Paid</button>`:''} <button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editCreditEntry('${c.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('credits',selectedCreditIds,'${c.id}','credit entry')">Delete</button></td>
         </tr>`).join('');
 
       const opexByDate = new Map();
@@ -2380,7 +2476,7 @@
         const items = opexByDate.get(d); const total = items.reduce((s,x)=>s+Number(x.amount||0),0); const open = expandedOpexDates.has(d);
         let html = `<tr><td><strong>${d}</strong></td><td class="num">${items.length}</td><td class="num"><strong>${fmtUgx(total)}</strong></td><td><button type="button" class="btn btn-light btn-sm" onclick="expandedOpexDates.${open?'delete':'add'}('${d}');renderAll();">${open?'Hide Items':`View Items (${items.length})`}</button></td></tr>`;
         if (open) {
-          html += `<tr class="detail-row"><td colspan="4"><table class="sub-table"><tbody>${items.map(x=>`<tr><td><input type="checkbox" ${selectedOpexIds.has(x.id)?'checked':''} onchange="toggleSelect(selectedOpexIds,'${x.id}',this.checked)" /></td><td><strong>${x.category}</strong></td><td>${x.note||'&mdash;'}</td><td class="num">${fmtUgx(x.amount)}</td></tr>`).join('')}</tbody></table></td></tr>`;
+          html += `<tr class="detail-row"><td colspan="4"><table class="sub-table"><tbody>${items.map(x=>`<tr><td><input type="checkbox" ${selectedOpexIds.has(x.id)?'checked':''} onchange="toggleSelect(selectedOpexIds,'${x.id}',this.checked)" /></td><td><strong>${x.category}</strong></td><td>${x.note||'&mdash;'}</td><td class="num">${fmtUgx(x.amount)}</td><td><button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editOpexEntry('${x.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('expenditures',selectedOpexIds,'${x.id}','expenditure')">Delete</button></td></tr>`).join('')}</tbody></table></td></tr>`;
         }
         return html;
       }).join('');
@@ -2410,8 +2506,8 @@
                 <td>${r.mode || 'Cash'}</td>
                 <td>${r.note || '&mdash;'}</td>
                 <td>
-                  <button type="button" class="btn btn-light btn-sm" onclick="editPkgRestock('${r.id}')">Edit</button>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('packagingRestocks',selectedPkgRestockIds,'${r.id}','packaging restock')">Delete</button>
+                  <button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editPkgRestock('${r.id}')">Edit</button>
+                  <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('packagingRestocks',selectedPkgRestockIds,'${r.id}','packaging restock')">Delete</button>
                 </td>
               </tr>`;
           }).join('')
@@ -2428,7 +2524,7 @@
       `;
       document.getElementById('supplierTableBody').innerHTML = state.supplierTxns.map(tx => {
         runSup += Number(tx.suppliedAmount||0) - Number(tx.paidAmount||0);
-        return `<tr><td><input type="checkbox" ${selectedSupplierIds.has(tx.id)?'checked':''} onchange="toggleSelect(selectedSupplierIds,'${tx.id}',this.checked)" /></td><td><strong>${tx.txnId||tx.id}</strong></td><td>${tx.date}</td><td>${tx.type}</td><td>${tx.mode}</td><td>${tx.note||'&mdash;'}</td><td class="num">${fmt(tx.suppliedAmount)}</td><td class="num">${fmt(tx.paidAmount)}</td><td class="num"><strong>${fmt(runSup)}</strong></td><td><button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('supplierTxns',selectedSupplierIds,'${tx.id}','ALLAN entry')">Delete</button></td></tr>`;
+        return `<tr><td><input type="checkbox" ${selectedSupplierIds.has(tx.id)?'checked':''} onchange="toggleSelect(selectedSupplierIds,'${tx.id}',this.checked)" /></td><td><strong>${tx.txnId||tx.id}</strong></td><td>${tx.date}</td><td>${tx.type}</td><td>${tx.mode}</td><td>${tx.note||'&mdash;'}</td><td class="num">${fmt(tx.suppliedAmount)}</td><td class="num">${fmt(tx.paidAmount)}</td><td class="num"><strong>${fmt(runSup)}</strong></td><td><button type="button" class="btn btn-light btn-sm btn-edit-action" onclick="editSupplierEntry('${tx.id}')">Edit</button> <button type="button" class="btn btn-danger btn-sm btn-delete-action" onclick="deleteSingle('supplierTxns',selectedSupplierIds,'${tx.id}','ALLAN entry')">Delete</button></td></tr>`;
       }).join('');
 
       document.getElementById('cfgElecRate').value=state.elecRate; document.getElementById('cfgLabourRate').value=state.labourRate;
