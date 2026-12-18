@@ -216,7 +216,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #ffffff; border-radius: 12px; max-width: 460px; width: 100%; padding: 20px;
+      background: #ffffff; border-radius: 12px; max-width: 520px; width: 100%; padding: 20px;
       box-shadow: var(--shadow-md); border-top: 5px solid var(--brand-blue);
     }
     .modal-box h3 { margin-bottom: 8px; color: var(--brand-blue-dark); font-size: 1.05rem; }
@@ -314,7 +314,7 @@
       <div class="card">
         <h2>Business Worth &amp; Inventory Valuation by Stage</h2>
         <div class="formula-note">
-          <strong>Net Worth Formula:</strong> (Unmilled Maize Value + Unsold Flour Value + Unsold Bran Value + Packaging Stock Value + Cash on Hand + Open Customer Credit) &minus; ALLAN Payable.
+          <strong>Net Worth Formula:</strong> (Total Stock Value [Raw Maize + Flour + Bran + Packaging] + Cash on Hand + Open Customer Credit) &minus; ALLAN Payable.
         </div>
         <div class="table-wrap">
           <table>
@@ -383,7 +383,7 @@
     <section id="tab-milling" class="tab-panel">
       <div class="kpi-grid" id="prodKpis"></div>
       <div class="card">
-        <h2>Log Production Batch (Raw Maize, After Clean, Yields &amp; Packaging)</h2>
+        <h2>Log Production Batch (ALLAN Delivery Intake — Then Log Cleaning &amp; Milling Stages)</h2>
         <form id="millingForm" onsubmit="handleMillingSubmit(event)">
           <input type="hidden" id="millEditId" value="" />
           <div class="form-grid">
@@ -394,7 +394,7 @@
               <select id="millSupplier"><option value="ALLAN" selected>ALLAN</option></select>
             </div>
             <div class="form-group"><label for="millRawKg">Raw Maize Bought (Kg)</label><input type="number" id="millRawKg" step="0.1" min="0" placeholder="0" required oninput="updateMillingPreview()" /></div>
-            <div class="form-group"><label for="millAfterCleanKg">After Clean (Kg — 0 if unmilled)</label><input type="number" id="millAfterCleanKg" step="0.1" min="0" placeholder="0" oninput="updateMillingPreview()" /></div>
+            <div class="form-group"><label for="millAfterCleanKg">After Clean (Kg — 0 if uncleaned)</label><input type="number" id="millAfterCleanKg" step="0.1" min="0" placeholder="0" oninput="updateMillingPreview()" /></div>
             <div class="form-group"><label for="millPriceKg">Buying Price / Kg (UGX)</label><input type="number" id="millPriceKg" step="1" min="0" placeholder="0" required oninput="updateMillingPreview()" /></div>
             <div class="form-group"><label for="millFlourKg">Flour Produced (Kg)</label><input type="number" id="millFlourKg" step="0.1" min="0" placeholder="0" oninput="updateMillingPreview()" /></div>
             <div class="form-group"><label for="millBranKg">Bran Produced (Kg)</label><input type="number" id="millBranKg" step="0.1" min="0" placeholder="0" oninput="updateMillingPreview()" /></div>
@@ -422,7 +422,7 @@
       </div>
 
       <div class="card">
-        <h2>Production Batches, Flour %, Bran &amp; Loss Log</h2>
+        <h2>Production Batches — Stage Progress (Partial logs stay open until manually closed)</h2>
         <div class="bulk-bar">
           <div><strong id="millSelectedCount">0</strong> batch(es) selected</div>
           <button type="button" class="btn btn-danger btn-sm" id="millBulkDeleteBtn" disabled onclick="bulkDelete('millingBatches', selectedMillingIds, 'production batches')">Delete Selected</button>
@@ -436,7 +436,8 @@
                 <th>Date</th>
                 <th>Status</th>
                 <th class="num">Raw Kg</th>
-                <th class="num">After Clean</th>
+                <th class="num">Uncleaned</th>
+                <th class="num">Clean Wait</th>
                 <th class="num">Clean Loss</th>
                 <th class="num">Flour Kg</th>
                 <th class="num">Flour %</th>
@@ -461,6 +462,51 @@
     <section id="tab-sales" class="tab-panel">
       <div class="kpi-grid" id="salesKpis"></div>
 
+      <!-- ROUTE DISPATCH TRACKER -->
+      <div class="card">
+        <h2>
+          Route Dispatch Tracker (Loaded / Sold / Returned / On Truck)
+          <span class="badge badge-blue" id="dispatchOpenBadge">0 Open Route(s)</span>
+        </h2>
+        <form id="dispatchForm" onsubmit="handleDispatchSubmit(event)">
+          <div class="form-grid" style="max-width:860px; margin-bottom:12px;">
+            <div class="form-group"><label for="dispDate">Dispatch Date</label><input type="date" id="dispDate" required /></div>
+            <div class="form-group"><label for="dispRoute">Driver / Route</label><input type="text" id="dispRoute" placeholder="e.g. Masaka / Kyengera route" required /></div>
+            <div class="form-group"><label for="dispSku">SKU</label>
+              <select id="dispSku" onchange="syncDispatchSkuLabel()">
+                <option value="Maize Flour (5Kg Bags)">Maize Flour (5Kg Bags)</option>
+                <option value="Maize Flour (10Kg Bags)">Maize Flour (10Kg Bags)</option>
+                <option value="Maize Flour (25Kg Bags)">Maize Flour (25Kg Bags)</option>
+                <option value="Maize Flour (50Kg Bags)">Maize Flour (50Kg Bags)</option>
+                <option value="Maize Bran (Bulk Kg)">Maize Bran (Bulk Kg)</option>
+              </select>
+            </div>
+            <div class="form-group"><label id="dispLoadedLabel" for="dispLoaded">Loaded (Bags)</label><input type="number" id="dispLoaded" step="any" min="0.001" required /></div>
+            <div class="form-group"><label for="dispPriceKg">Default Price / Kg (UGX)</label><input type="number" id="dispPriceKg" step="any" min="0" required /></div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Load Stock onto Truck</button>
+        </form>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Route / Driver</th>
+                <th>SKU</th>
+                <th class="num">Loaded</th>
+                <th class="num">Sold</th>
+                <th class="num">Returned</th>
+                <th class="num">On Truck</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dispatchTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <h2>
           Daily Sales Entry
@@ -471,7 +517,7 @@
           <div class="form-grid" style="max-width:820px; margin-bottom:12px;">
             <div class="form-group"><label for="saleDate">Date</label><input type="date" id="saleDate" required onchange="updateSalePreview()" /></div>
             <div class="form-group"><label for="saleCustomer">Customer / Route Note</label><input type="text" id="saleCustomer" placeholder="e.g. Masaka / Kyengera route" /></div>
-            <div class="form-group"><label for="saleCashCollected">Cash / MoMo Collected (UGX)</label><input type="number" id="saleCashCollected" step="1" min="0" placeholder="Defaults to Gross Sale" oninput="updateSalePreview()" /></div>
+            <div class="form-group"><label for="saleCashCollected">Cash / MoMo Collected (UGX)</label><input type="number" id="saleCashCollected" step="any" min="0" placeholder="Defaults to Gross Sale" oninput="updateSalePreview()" /></div>
           </div>
 
           <div id="saleSkuRowsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -520,7 +566,7 @@
             <div class="form-grid">
               <div class="form-group"><label for="credDate">Date</label><input type="date" id="credDate" required /></div>
               <div class="form-group"><label for="credCustomer">Customer Name</label><input type="text" id="credCustomer" required /></div>
-              <div class="form-group"><label for="credAmount">Credit Amount (UGX)</label><input type="number" id="credAmount" step="1" min="1" required /></div>
+              <div class="form-group"><label for="credAmount">Credit Amount (UGX)</label><input type="number" id="credAmount" step="any" min="1" required /></div>
               <div class="form-group"><label for="credDueDate">Due Date</label><input type="date" id="credDueDate" required /></div>
             </div>
             <div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Add Credit Entry</button></div>
@@ -533,7 +579,7 @@
             <div class="form-grid">
               <div class="form-group"><label for="repayCreditSelect">Open Credit Account</label><select id="repayCreditSelect" required></select></div>
               <div class="form-group"><label for="repayDate">Payment Date</label><input type="date" id="repayDate" required /></div>
-              <div class="form-group"><label for="repayAmount">Amount Paid (UGX)</label><input type="number" id="repayAmount" step="1" min="1" required /></div>
+              <div class="form-group"><label for="repayAmount">Amount Paid (UGX)</label><input type="number" id="repayAmount" step="any" min="1" required /></div>
               <div class="form-group">
                 <label for="repayMode">Payment Mode</label>
                 <select id="repayMode"><option value="Cash">Cash</option><option value="MTN MoMo">MTN MoMo</option><option value="Bank Transfer">Bank Transfer</option></select>
@@ -638,6 +684,13 @@
             </div>
             <div class="form-group"><label for="pkgQty">Bags Received</label><input type="number" id="pkgQty" step="1" min="1" required /></div>
             <div class="form-group"><label for="pkgUnitCost">Unit Cost (UGX)</label><input type="number" id="pkgUnitCost" step="1" min="1" value="600" required /></div>
+            <div class="form-group">
+              <label for="pkgMode">Payment Mode</label>
+              <select id="pkgMode">
+                <option value="Cash">Paid Cash (Deducts Cash)</option>
+                <option value="Credit">Credit (Unpaid Memo)</option>
+              </select>
+            </div>
             <div class="form-group"><label for="pkgNote">Notes</label><input type="text" id="pkgNote" placeholder="e.g. Supplier / batch note" /></div>
           </div>
           <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -662,6 +715,7 @@
                 <th class="num">Qty Received</th>
                 <th class="num">Unit Cost (UGX)</th>
                 <th class="num">Total Cost (UGX)</th>
+                <th>Payment</th>
                 <th>Notes</th>
                 <th>Actions</th>
               </tr>
@@ -688,7 +742,7 @@
                 <option value="Credit Delivery">Credit Maize Supply (Increases Balance)</option>
               </select>
             </div>
-            <div class="form-group"><label for="supAmount">Amount (UGX)</label><input type="number" id="supAmount" step="1" min="1" required /></div>
+            <div class="form-group"><label for="supAmount">Amount (UGX)</label><input type="number" id="supAmount" step="any" min="1" required /></div>
             <div class="form-group">
               <label for="supMode">Payment Mode</label>
               <select id="supMode"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="MTN MoMo">MTN MoMo</option><option value="Credit (Unpaid)">Credit (Unpaid)</option></select>
@@ -791,6 +845,51 @@
     </section>
   </div>
 
+  <!-- LOG CLEANING STAGE MODAL -->
+  <div class="modal-backdrop" id="cleanStageModal">
+    <div class="modal-box">
+      <h3>Log Cleaning Stage</h3>
+      <p id="cleanStageMeta">Batch — Uncleaned raw maize remaining: 0 Kg</p>
+      <form onsubmit="handleCleanStageSubmit(event)">
+        <input type="hidden" id="cleanBatchId" value="" />
+        <div class="form-grid">
+          <div class="form-group"><label for="cleanDate">Date</label><input type="date" id="cleanDate" required /></div>
+          <div class="form-group"><label for="cleanRawUsedKg">Raw Maize Used (Kg)</label><input type="number" id="cleanRawUsedKg" step="any" min="0.001" required /></div>
+          <div class="form-group"><label for="cleanOutputKg">After Clean Output (Kg)</label><input type="number" id="cleanOutputKg" step="any" min="0" required /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-light" onclick="closeCleanStageModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Cleaning Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOG MILLING RUN STAGE MODAL (WITH OPTIONAL PENDING BRAN) -->
+  <div class="modal-backdrop" id="millStageModal">
+    <div class="modal-box">
+      <h3>Log Milling Run (Bran Can Be Weighed Later)</h3>
+      <p id="millStageMeta">Batch — Cleaned maize waiting to mill: 0 Kg</p>
+      <form onsubmit="handleMillStageSubmit(event)">
+        <input type="hidden" id="millStageBatchId" value="" />
+        <div class="form-grid">
+          <div class="form-group"><label for="msDate">Date</label><input type="date" id="msDate" required /></div>
+          <div class="form-group"><label for="msCleanedUsedKg">Cleaned Maize Milled (Kg)</label><input type="number" id="msCleanedUsedKg" step="any" min="0.001" required /></div>
+          <div class="form-group"><label for="msFlourKg">Flour Produced (Kg)</label><input type="number" id="msFlourKg" step="any" min="0" required /></div>
+          <div class="form-group"><label for="msBranKg">Bran (Kg — leave blank if pending)</label><input type="number" id="msBranKg" step="any" min="0" placeholder="Pending" /></div>
+          <div class="form-group"><label for="msPkg5">5Kg Bags Used</label><input type="number" id="msPkg5" step="1" min="0" value="0" /></div>
+          <div class="form-group"><label for="msPkg10">10Kg Bags Used</label><input type="number" id="msPkg10" step="1" min="0" value="0" /></div>
+          <div class="form-group"><label for="msPkg25">25Kg Bags Used</label><input type="number" id="msPkg25" step="1" min="0" value="0" /></div>
+          <div class="form-group"><label for="msPkg50">50Kg Bags Used</label><input type="number" id="msPkg50" step="1" min="0" value="0" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-light" onclick="closeMillStageModal()">Cancel</button>
+          <button type="submit" class="btn btn-secondary">Save Milling Run</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- AUTH MODAL -->
   <div class="modal-backdrop" id="authModal">
     <div class="modal-box">
@@ -831,7 +930,7 @@
       openingCash: 0, allanOpeningBalance: 0,
       openingPackaging: { '5kg': 0, '10kg': 0, '25kg': 0, '50kg': 0 },
       mtdReference: { mtdSales: 0, lmtdSales: 0, mtdFlourKg: 0, lmtdFlourKg: 0 },
-      millingBatches: [], sales: [], credits: [], repayments: [], expenditures: [], packagingRestocks: [], supplierTxns: [], auditLogs: []
+      millingBatches: [], dispatches: [], sales: [], credits: [], repayments: [], expenditures: [], packagingRestocks: [], supplierTxns: [], auditLogs: []
     };
 
     let state = loadState();
@@ -846,6 +945,56 @@
     const selectedSupplierIds = new Set();
     const expandedSalesDates = new Set();
     const expandedOpexDates = new Set();
+    const expandedBatchIds = new Set();
+
+    function migrateBatchRunsToStages(batch) {
+      if (!batch || typeof batch !== 'object') return batch;
+      batch.cleaningLogs = Array.isArray(batch.cleaningLogs) ? batch.cleaningLogs : [];
+      batch.millingLogs = Array.isArray(batch.millingLogs) ? batch.millingLogs : [];
+      batch.batchClosed = Boolean(batch.batchClosed);
+      const existingCleanIds = new Set(batch.cleaningLogs.map(x => x.sourceRunId).filter(Boolean));
+      const existingMillIds = new Set(batch.millingLogs.map(x => x.sourceRunId).filter(Boolean));
+      const runs = Array.isArray(batch.runs) ? batch.runs : [];
+
+      runs.forEach((r, idx) => {
+        const runId = r.id || `${batch.id || 'batch'}-run-${idx}`;
+        const date = r.date || batch.date || new Date().toISOString().slice(0, 10);
+        const sourceRawKg = Number(r.sourceRawKg || 0);
+        const afterCleanKg = Number(r.afterCleanKg || 0);
+        const flourKg = Number(r.flourKg || 0);
+        const hasBranValue = !(r.branKg === null || r.branKg === '' || r.branKg === undefined);
+        const branKg = hasBranValue ? Number(r.branKg || 0) : null;
+
+        if ((sourceRawKg > 0 || afterCleanKg > 0) && !existingCleanIds.has(runId)) {
+          batch.cleaningLogs.push({ id: 'cln-mig-' + runId, sourceRunId: runId, date, rawUsedKg: sourceRawKg > 0 ? sourceRawKg : afterCleanKg, cleanedKg: afterCleanKg, migrated: true });
+          existingCleanIds.add(runId);
+        }
+
+        const pkg5 = Number(r.pkg5 || 0), pkg10 = Number(r.pkg10 || 0), pkg25 = Number(r.pkg25 || 0), pkg50 = Number(r.pkg50 || 0);
+        const hasMillData = flourKg > 0 || hasBranValue || (pkg5 + pkg10 + pkg25 + pkg50) > 0;
+        if (hasMillData && !existingMillIds.has(runId)) {
+          batch.millingLogs.push({ id: 'mlg-mig-' + runId, sourceRunId: runId, date, cleanedUsedKg: afterCleanKg > 0 ? afterCleanKg : sourceRawKg, flourKg, branKg, branPending: !hasBranValue && flourKg > 0, pkg5, pkg10, pkg25, pkg50, migrated: true });
+          existingMillIds.add(runId);
+        }
+      });
+
+      const legacyId = 'legacy-' + (batch.id || '');
+      const legacyClean = Number(batch.afterCleanKg || 0), legacyFlour = Number(batch.flourKg || 0), legacyBran = Number(batch.branKg || 0);
+      if (!runs.length && (legacyClean > 0 || legacyFlour > 0 || legacyBran > 0)) {
+        if (legacyClean > 0 && !existingCleanIds.has(legacyId)) {
+          batch.cleaningLogs.push({ id: 'cln-' + legacyId, sourceRunId: legacyId, date: batch.date || new Date().toISOString().slice(0, 10), rawUsedKg: Number(batch.rawKg || legacyClean), cleanedKg: legacyClean, migrated: true });
+        }
+        if ((legacyFlour > 0 || legacyBran > 0) && !existingMillIds.has(legacyId)) {
+          batch.millingLogs.push({ id: 'mlg-' + legacyId, sourceRunId: legacyId, date: batch.date || new Date().toISOString().slice(0, 10), cleanedUsedKg: legacyClean, flourKg: legacyFlour, branKg: legacyBran, branPending: false, pkg5: Number(batch.pkg5 || 0), pkg10: Number(batch.pkg10 || 0), pkg25: Number(batch.pkg25 || 0), pkg50: Number(batch.pkg50 || 0), migrated: true });
+        }
+      }
+      return batch;
+    }
+
+    function migrateAllMillingBatches(targetState) {
+      if (!targetState || !Array.isArray(targetState.millingBatches)) return;
+      targetState.millingBatches.forEach(migrateBatchRunsToStages);
+    }
 
     function loadState() {
       try {
@@ -856,9 +1005,10 @@
         m.passwords = Object.assign(structuredClone(BASELINE_STATE.passwords), parsed.passwords || {});
         m.bagCosts = Object.assign(structuredClone(DEFAULT_BAG_COSTS), parsed.bagCosts || {});
         m.openingPackaging = Object.assign(structuredClone(BASELINE_STATE.openingPackaging), parsed.openingPackaging || {});
-        ['millingBatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns','auditLogs'].forEach(k => {
+        ['millingBatches','dispatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns','auditLogs'].forEach(k => {
           m[k] = Array.isArray(parsed[k]) ? parsed[k] : [];
         });
+        migrateAllMillingBatches(m);
         return m;
       } catch { return structuredClone(BASELINE_STATE); }
     }
@@ -882,7 +1032,7 @@
 
     function fmt(n) {
       const v = Number(n || 0);
-      return Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      return Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
     }
     function fmtUgx(n) {
       const v = Math.round(Number(n || 0));
@@ -971,20 +1121,70 @@
       saveState(); renderAll();
     }
 
-    function calcBatch(b) {
+    // --- STAGE-BASED MILLING MATH (NEVER AUTO-CLOSES ON PARTIAL LOGS) ---
+    function getBatchStageTotals(b) {
       const rawKg = Number(b.rawKg || 0);
-      const afterCleanKg = Number(b.afterCleanKg || 0);
-      const flourKg = Number(b.flourKg || 0);
-      const branKg = Number(b.branKg || 0);
+      const priceKg = Number(b.priceKg || 0);
+      const maizeCost = rawKg * priceKg;
+      const cleanLogs = Array.isArray(b.cleaningLogs) ? b.cleaningLogs : [];
+      const millLogs = Array.isArray(b.millingLogs) ? b.millingLogs : [];
+
+      const rawCleanedInputKg = cleanLogs.reduce((s, x) => s + Number(x.rawUsedKg || 0), 0);
+      const afterCleanKg = cleanLogs.reduce((s, x) => s + Number(x.cleanedKg || 0), 0);
+      const uncleanedRawKg = Math.max(0, rawKg - rawCleanedInputKg);
+      const cleaningLossKg = Math.max(0, rawCleanedInputKg - afterCleanKg);
+
+      const cleanedMilledInputKg = millLogs.reduce((s, x) => s + Number(x.cleanedUsedKg || 0), 0);
+      const unmilledCleanedKg = Math.max(0, afterCleanKg - cleanedMilledInputKg);
+
+      const flourKg = millLogs.reduce((s, x) => s + Number(x.flourKg || 0), 0);
+      const pendingBranRunsCount = millLogs.filter(x => x.branPending || x.branKg === null || x.branKg === '' || x.branKg === undefined).length;
+      const hasPendingBran = pendingBranRunsCount > 0;
+      const branKg = millLogs.reduce((s, x) => s + (x.branKg == null || x.branKg === '' ? 0 : Number(x.branKg)), 0);
+
+      const weighedMilledInputKg = millLogs.filter(x => !(x.branPending || x.branKg == null || x.branKg === '')).reduce((s, x) => s + Number(x.cleanedUsedKg || 0), 0);
+      const weighedOutputKg = millLogs.filter(x => !(x.branPending || x.branKg == null || x.branKg === '')).reduce((s, x) => s + Number(x.flourKg || 0) + Number(x.branKg || 0), 0);
+      const productionLossKg = Math.max(0, weighedMilledInputKg - weighedOutputKg);
+
+      const flourYieldPct = cleanedMilledInputKg > 0 ? (flourKg / cleanedMilledInputKg) * 100 : (afterCleanKg > 0 ? (flourKg / afterCleanKg) * 100 : 0);
+
+      const pkg5 = millLogs.reduce((s, x) => s + Number(x.pkg5 || 0), 0);
+      const pkg10 = millLogs.reduce((s, x) => s + Number(x.pkg10 || 0), 0);
+      const pkg25 = millLogs.reduce((s, x) => s + Number(x.pkg25 || 0), 0);
+      const pkg50 = millLogs.reduce((s, x) => s + Number(x.pkg50 || 0), 0);
+      const packagingCost = pkg5 * getBagRate('5kg') + pkg10 * getBagRate('10kg') + pkg25 * getBagRate('25kg') + pkg50 * getBagRate('50kg');
+
+      const labourCost = afterCleanKg * Number(state.labourRate ?? 40);
+      const powerCost = cleanedMilledInputKg * Number(state.elecRate ?? 60);
+      const totalBatchCost = maizeCost + labourCost + powerCost + packagingCost;
+      const batchRevenue = flourKg * Number(b.flourPriceKg || 0) + branKg * Number(b.branPriceKg || 0);
+      const isUnmilled = afterCleanKg <= 0 && flourKg <= 0 && branKg <= 0;
+      const batchProfitLoss = isUnmilled ? 0 : batchRevenue - totalBatchCost;
+
+      const isManuallyClosed = Boolean(b.batchClosed);
+      const statusLabel = isManuallyClosed
+        ? 'Closed'
+        : (rawCleanedInputKg > 0 || cleanedMilledInputKg > 0 || flourKg > 0 || branKg > 0 ? 'In Progress' : 'Uncleaned');
+
+      return {
+        rawKg, priceKg, maizeCost, rawCleanedInputKg, afterCleanKg, uncleanedRawKg,
+        uncleanedRawValue: uncleanedRawKg * priceKg,
+        unmilledCleanedKg, unmilledCleanedValue: unmilledCleanedKg * priceKg,
+        cleaningLossKg, cleanedMilledInputKg, flourKg, branKg, hasPendingBran, pendingBranRunsCount,
+        productionLossKg, flourYieldPct, pkg5, pkg10, pkg25, pkg50,
+        packagingCost, labourCost, powerCost, totalBatchCost, batchRevenue,
+        batchProfitLoss, isUnmilled, isManuallyClosed, statusLabel
+      };
+    }
+
+    function calcBatch(b) {
+      const rawKg = Number(b.rawKg || 0), afterCleanKg = Number(b.afterCleanKg || 0);
+      const flourKg = Number(b.flourKg || 0), branKg = Number(b.branKg || 0);
       const isUnmilled = afterCleanKg <= 0 && flourKg <= 0 && branKg <= 0;
       const cleaningLossKg = isUnmilled ? 0 : Math.max(0, rawKg - afterCleanKg);
       const productionLossKg = isUnmilled ? 0 : Math.max(0, afterCleanKg - (flourKg + branKg));
       const flourYieldPct = afterCleanKg > 0 ? (flourKg / afterCleanKg) * 100 : 0;
-      const packagingCost =
-        Number(b.pkg5 || 0) * getBagRate('5kg') +
-        Number(b.pkg10 || 0) * getBagRate('10kg') +
-        Number(b.pkg25 || 0) * getBagRate('25kg') +
-        Number(b.pkg50 || 0) * getBagRate('50kg');
+      const packagingCost = Number(b.pkg5||0)*getBagRate('5kg') + Number(b.pkg10||0)*getBagRate('10kg') + Number(b.pkg25||0)*getBagRate('25kg') + Number(b.pkg50||0)*getBagRate('50kg');
       const maizeCost = rawKg * Number(b.priceKg || 0);
       const labourCost = isUnmilled ? 0 : afterCleanKg * Number(state.labourRate ?? 40);
       const powerCost = isUnmilled ? 0 : afterCleanKg * Number(state.elecRate ?? 60);
@@ -1009,7 +1209,7 @@
         pkg50: document.getElementById('millPkg50').value
       });
       if (c.isUnmilled && c.rawKg > 0) {
-        document.getElementById('millingPreview').innerHTML = `<span>Status: <strong>Unmilled Raw Maize</strong></span><span>Raw Maize: <strong>${fmt(c.rawKg)} Kg</strong></span><span>Value: <strong>${fmtUgx(c.maizeCost)}</strong></span>`;
+        document.getElementById('millingPreview').innerHTML = `<span>Status: <strong>Uncleaned Raw Maize</strong></span><span>Raw Maize: <strong>${fmt(c.rawKg)} Kg</strong></span><span>Value: <strong>${fmtUgx(c.maizeCost)}</strong></span>`;
         return;
       }
       const pnlHtml = canSeeBatchPnl()
@@ -1031,6 +1231,7 @@
       const maizeCost = Number(entry.rawKg || 0) * Number(entry.priceKg || 0);
       const isPaidCash = entry.paymentType === 'Paid Cash';
       const linkedId = 'sup-' + entry.id;
+      state.supplierTxns = state.supplierTxns.filter(t => t.batchRefId !== entry.id || t.id === linkedId);
       const supTxn = {
         id: linkedId, batchRefId: entry.id,
         txnId: entry.batchId || ('DEL-' + String(state.supplierTxns.length + 1).padStart(3, '0')),
@@ -1039,13 +1240,14 @@
         note: `Maize delivery ${fmt(entry.rawKg)} kg @ ${fmt(entry.priceKg)} UGX/kg`,
         suppliedAmount: maizeCost, paidAmount: isPaidCash ? maizeCost : 0
       };
-      const idx = state.supplierTxns.findIndex(t => t.id === linkedId || t.batchRefId === entry.id);
+      const idx = state.supplierTxns.findIndex(t => t.id === linkedId);
       if (idx >= 0) state.supplierTxns[idx] = supTxn; else state.supplierTxns.push(supTxn);
     }
 
     function handleMillingSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('millEditId').value;
+      const existing = editId ? state.millingBatches.find(x => x.id === editId) : null;
       const entry = {
         id: editId || ('mb-' + Date.now()),
         batchId: document.getElementById('millBatchId').value.trim(),
@@ -1062,8 +1264,19 @@
         pkg10: Number(document.getElementById('millPkg10').value || 0),
         pkg25: Number(document.getElementById('millPkg25').value || 0),
         pkg50: Number(document.getElementById('millPkg50').value || 0),
-        paymentType: document.getElementById('millPaymentType').value
+        paymentType: document.getElementById('millPaymentType').value,
+        batchClosed: existing ? Boolean(existing.batchClosed) : false,
+        cleaningLogs: existing ? (existing.cleaningLogs || []) : [],
+        millingLogs: existing ? (existing.millingLogs || []) : []
       };
+      if (!existing && (entry.afterCleanKg > 0 || entry.flourKg > 0 || entry.branKg > 0)) {
+        if (entry.afterCleanKg > 0) {
+          entry.cleaningLogs.push({ id: 'cln-' + Date.now(), date: entry.date, rawUsedKg: entry.rawKg, cleanedKg: entry.afterCleanKg });
+        }
+        if (entry.flourKg > 0 || entry.branKg > 0 || (entry.pkg5 + entry.pkg10 + entry.pkg25 + entry.pkg50) > 0) {
+          entry.millingLogs.push({ id: 'mlg-' + Date.now(), date: entry.date, cleanedUsedKg: entry.afterCleanKg || entry.rawKg, flourKg: entry.flourKg, branKg: entry.branKg, branPending: false, pkg5: entry.pkg5, pkg10: entry.pkg10, pkg25: entry.pkg25, pkg50: entry.pkg50 });
+        }
+      }
       const saveFn = () => {
         if (editId) {
           const i = state.millingBatches.findIndex(x => x.id === editId);
@@ -1078,6 +1291,97 @@
       };
       if (editId) requestAuth('Verify Edit', 'Enter your password to edit this batch.', [state.activeRole, 'Abia', 'Abel'], saveFn);
       else saveFn();
+    }
+
+    function toggleBatchClosed(batchId) {
+      const b = state.millingBatches.find(x => x.id === batchId); if (!b) return;
+      b.batchClosed = !Boolean(b.batchClosed);
+      addAudit(`${b.batchClosed ? 'Closed' : 'Reopened'} batch ${b.batchId}`);
+      saveState(); renderAll(); showToast(b.batchClosed ? 'Batch marked as Closed.' : 'Batch reopened for remaining stages.');
+    }
+
+    function openCleanStageModal(batchId) {
+      const b = state.millingBatches.find(x => x.id === batchId); if (!b) return;
+      const st = getBatchStageTotals(b);
+      document.getElementById('cleanBatchId').value = b.id;
+      document.getElementById('cleanDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('cleanStageMeta').textContent = `Batch ${b.batchId} — Uncleaned raw maize remaining: ${fmt(st.uncleanedRawKg)} Kg (enter any partial amount)`;
+      const inp = document.getElementById('cleanRawUsedKg');
+      inp.max = st.uncleanedRawKg > 0 ? String(st.uncleanedRawKg) : '';
+      inp.value = '';
+      document.getElementById('cleanOutputKg').value = '';
+      document.getElementById('cleanStageModal').classList.add('open');
+    }
+    function closeCleanStageModal() { document.getElementById('cleanStageModal').classList.remove('open'); }
+    function handleCleanStageSubmit(e) {
+      e.preventDefault();
+      const b = state.millingBatches.find(x => x.id === document.getElementById('cleanBatchId').value); if (!b) return;
+      const st = getBatchStageTotals(b);
+      const rawUsedKg = Number(document.getElementById('cleanRawUsedKg').value || 0);
+      const cleanedKg = Number(document.getElementById('cleanOutputKg').value || 0);
+      if (st.uncleanedRawKg > 0 && rawUsedKg > st.uncleanedRawKg + 0.001) {
+        alert(`Only ${fmt(st.uncleanedRawKg)} Kg of uncleaned raw maize remains on ${b.batchId}.`); return;
+      }
+      b.cleaningLogs = Array.isArray(b.cleaningLogs) ? b.cleaningLogs : [];
+      b.cleaningLogs.push({ id: 'cln-' + Date.now(), date: document.getElementById('cleanDate').value, rawUsedKg, cleanedKg });
+      b.batchClosed = false;
+      addAudit(`Logged cleaning (${fmt(rawUsedKg)} Kg -> ${fmt(cleanedKg)} Kg) on ${b.batchId}`);
+      saveState(); closeCleanStageModal(); renderAll(); showToast('Cleaning log saved. Remaining maize stays open.');
+    }
+
+    function openMillStageModal(batchId) {
+      const b = state.millingBatches.find(x => x.id === batchId); if (!b) return;
+      const st = getBatchStageTotals(b);
+      document.getElementById('millStageBatchId').value = b.id;
+      document.getElementById('msDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('millStageMeta').textContent = `Batch ${b.batchId} — Cleaned maize waiting to mill: ${fmt(st.unmilledCleanedKg)} Kg (enter any partial amount)`;
+      const inp = document.getElementById('msCleanedUsedKg');
+      inp.max = st.unmilledCleanedKg > 0 ? String(st.unmilledCleanedKg) : '';
+      inp.value = '';
+      document.getElementById('msFlourKg').value = '';
+      document.getElementById('msBranKg').value = '';
+      ['msPkg5','msPkg10','msPkg25','msPkg50'].forEach(id => document.getElementById(id).value = '0');
+      document.getElementById('millStageModal').classList.add('open');
+    }
+    function closeMillStageModal() { document.getElementById('millStageModal').classList.remove('open'); }
+    function handleMillStageSubmit(e) {
+      e.preventDefault();
+      const b = state.millingBatches.find(x => x.id === document.getElementById('millStageBatchId').value); if (!b) return;
+      const st = getBatchStageTotals(b);
+      const cleanedUsedKg = Number(document.getElementById('msCleanedUsedKg').value || 0);
+      if (st.unmilledCleanedKg > 0 && cleanedUsedKg > st.unmilledCleanedKg + 0.001) {
+        alert(`Only ${fmt(st.unmilledCleanedKg)} Kg of cleaned maize is waiting on ${b.batchId}.`); return;
+      }
+      const branRaw = document.getElementById('msBranKg').value.trim();
+      const branPending = branRaw === '';
+      b.millingLogs = Array.isArray(b.millingLogs) ? b.millingLogs : [];
+      b.millingLogs.push({
+        id: 'mlg-' + Date.now(), date: document.getElementById('msDate').value,
+        cleanedUsedKg, flourKg: Number(document.getElementById('msFlourKg').value || 0),
+        branKg: branPending ? null : Number(branRaw), branPending,
+        pkg5: Number(document.getElementById('msPkg5').value || 0),
+        pkg10: Number(document.getElementById('msPkg10').value || 0),
+        pkg25: Number(document.getElementById('msPkg25').value || 0),
+        pkg50: Number(document.getElementById('msPkg50').value || 0)
+      });
+      b.batchClosed = false;
+      addAudit(`Logged milling run (${fmt(cleanedUsedKg)} Kg cleaned) on ${b.batchId}${branPending ? ' [Bran Pending]' : ''}`);
+      saveState(); closeMillStageModal(); renderAll(); showToast('Milling run saved. Remaining stock stays open.');
+    }
+
+    function weighPendingBran(batchId, logId) {
+      const b = state.millingBatches.find(x => x.id === batchId); if (!b || !Array.isArray(b.millingLogs)) return;
+      const log = b.millingLogs.find(x => x.id === logId); if (!log) return;
+      const currentBran = Number(log.branKg || 0);
+      const rawVal = prompt(`Enter bran weighed (Kg) to add to this run (Flour: ${fmt(log.flourKg)} Kg, already weighed: ${fmt(currentBran)} Kg). Leave blank or enter 0 if still pending:`);
+      if (rawVal === null || rawVal.trim() === '') return;
+      const addBran = Number(rawVal);
+      if (!(addBran >= 0)) { alert('Enter a valid non-negative weight.'); return; }
+      log.branKg = currentBran + addBran;
+      const stillPending = confirm('Is there STILL more bran left to weigh for this milling run? Click OK to keep Pending, or Cancel to mark as Fully Weighed.');
+      log.branPending = stillPending;
+      addAudit(`Updated bran (+${fmt(addBran)} Kg, total ${fmt(log.branKg)} Kg) on batch ${b.batchId}`);
+      saveState(); renderAll(); showToast(stillPending ? 'Partial bran added; run stays Pending.' : 'Bran weight updated.');
     }
 
     function editMillingBatch(id) {
@@ -1112,6 +1416,62 @@
       updateMillingPreview();
     }
 
+    // --- ROUTE DISPATCH TRACKER ---
+    function syncDispatchSkuLabel() {
+      const meta = getSkuMeta(document.getElementById('dispSku').value);
+      document.getElementById('dispLoadedLabel').textContent = meta.isBran ? 'Loaded (Kg)' : 'Loaded (Bags)';
+      document.getElementById('dispLoaded').step = 'any';
+    }
+    function handleDispatchSubmit(e) {
+      e.preventDefault();
+      const entry = {
+        id: 'dp-' + Date.now(), date: document.getElementById('dispDate').value,
+        route: document.getElementById('dispRoute').value.trim(), sku: document.getElementById('dispSku').value,
+        loadedUnits: Number(document.getElementById('dispLoaded').value || 0),
+        soldUnits: 0, returnedUnits: 0, pricePerKg: Number(document.getElementById('dispPriceKg').value || 0)
+      };
+      state.dispatches.unshift(entry);
+      addAudit(`Dispatched ${fmt(entry.loadedUnits)} of ${entry.sku} on ${entry.route}`);
+      saveState(); document.getElementById('dispLoaded').value = ''; renderAll(); showToast('Stock loaded onto truck.');
+    }
+    function recordDispatchSale(id) {
+      const d = state.dispatches.find(x => x.id === id); if (!d) return;
+      const meta = getSkuMeta(d.sku);
+      const onTruck = Math.max(0, Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits));
+      if (onTruck <= 0) { alert('No stock left on this truck load.'); return; }
+      const u = meta.isBran ? 'Kg' : 'unit(s)';
+      const rawQty = prompt(`Enter quantity sold (${u}) — On Truck: ${fmt(onTruck)} ${u}:`, String(onTruck));
+      if (rawQty === null) return;
+      const qty = Number(rawQty);
+      if (!(qty > 0) || qty > onTruck + 0.001) { alert(`Enter a valid quantity up to ${fmt(onTruck)} ${u}.`); return; }
+      const grossSale = qty * meta.unitKg * Number(d.pricePerKg || 0);
+      const rawCash = prompt(`Cash/MoMo collected (UGX) — Gross: ${fmtUgx(grossSale)}:`, String(Math.round(grossSale)));
+      if (rawCash === null) return;
+      d.soldUnits = Number(d.soldUnits || 0) + qty;
+      state.sales.unshift({
+        id: 'sl-dp-' + Date.now(), dispatchRefId: d.id, date: new Date().toISOString().slice(0, 10),
+        product: d.sku, unitsCount: qty, pricePerKg: Number(d.pricePerKg || 0),
+        cashCollected: Math.max(0, Number(rawCash || 0)), customer: `${d.route} (Dispatch)`
+      });
+      addAudit(`Dispatch sale: ${fmt(qty)} ${u} of ${d.sku} (${d.route})`);
+      saveState(); renderAll(); showToast('Sale logged & truck balance updated.');
+    }
+    function recordDispatchReturn(id) {
+      const d = state.dispatches.find(x => x.id === id); if (!d) return;
+      const meta = getSkuMeta(d.sku);
+      const onTruck = Math.max(0, Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits));
+      if (onTruck <= 0) { alert('No stock left to return.'); return; }
+      const u = meta.isBran ? 'Kg' : 'unit(s)';
+      const rawQty = prompt(`Enter quantity returned (${u}) — On Truck: ${fmt(onTruck)} ${u}:`, String(onTruck));
+      if (rawQty === null) return;
+      const qty = Number(rawQty);
+      if (!(qty > 0) || qty > onTruck + 0.001) { alert(`Enter a valid quantity up to ${fmt(onTruck)} ${u}.`); return; }
+      d.returnedUnits = Number(d.returnedUnits || 0) + qty;
+      addAudit(`Dispatch return: ${fmt(qty)} ${u} of ${d.sku} (${d.route})`);
+      saveState(); renderAll(); showToast('Return recorded. Stock back in store.');
+    }
+
+    // --- SALES ---
     function calcSale(s) {
       const meta = getSkuMeta(s.product);
       const unitsCount = Number(s.unitsCount ?? 0);
@@ -1130,8 +1490,8 @@
       row.className = 'sale-sku-row';
       row.innerHTML = `
         <div class="form-group"><label>SKU / Packaging</label><select class="sku-product" onchange="updateSalePreview()">${SALE_SKU_OPTIONS.map(o => `<option value="${o.label}" ${o.label===sel?'selected':''}>${o.label}</option>`).join('')}</select></div>
-        <div class="form-group"><label>Packagings / Units</label><input type="number" class="sku-units" step="1" min="0" value="${data.unitsCount ?? ''}" placeholder="0" oninput="updateSalePreview()" /></div>
-        <div class="form-group"><label>Price / Kg (UGX)</label><input type="number" class="sku-price" step="1" min="0" value="${data.pricePerKg ?? ''}" placeholder="0" oninput="updateSalePreview()" /></div>
+        <div class="form-group"><label>Packagings / Units</label><input type="number" class="sku-units" step="any" min="0" value="${data.unitsCount ?? ''}" placeholder="0" oninput="updateSalePreview()" /></div>
+        <div class="form-group"><label>Price / Kg (UGX)</label><input type="number" class="sku-price" step="any" min="0" value="${data.pricePerKg ?? ''}" placeholder="0" oninput="updateSalePreview()" /></div>
         <div class="form-group"><label>Auto-Calculated</label><input type="text" class="sku-calc-display" readonly value="0 Kg • UGX 0" style="background:#f1f5f9;font-weight:700;" /></div>
         <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.sale-sku-row').remove(); if(!document.querySelector('#saleSkuRowsContainer .sale-sku-row')) addSaleSkuRow(); updateSalePreview();">Remove</button>
       `;
@@ -1254,7 +1614,7 @@
       row.className = 'opex-row';
       row.innerHTML = `
         <div class="form-group"><label>Category</label><select class="opex-cat">${OPEX_CATEGORIES.map(o => `<option value="${o}" ${o===cat?'selected':''}>${o}</option>`).join('')}</select></div>
-        <div class="form-group"><label>Amount (UGX)</label><input type="number" class="opex-amt" step="1" min="1" value="${amt}" placeholder="0" oninput="updateOpexBatchPreview()" /></div>
+        <div class="form-group"><label>Amount (UGX)</label><input type="number" class="opex-amt" step="any" min="1" value="${amt}" placeholder="0" oninput="updateOpexBatchPreview()" /></div>
         <div class="form-group"><label>Notes</label><input type="text" class="opex-note" value="${note}" placeholder="Optional note" /></div>
         <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.opex-row').remove(); if(!document.querySelector('#opexRowsContainer .opex-row')) addOpexRow(); updateOpexBatchPreview();">Remove</button>
       `;
@@ -1293,6 +1653,7 @@
         size: document.getElementById('pkgSize').value,
         qty: Number(document.getElementById('pkgQty').value || 0),
         unitCost: Number(document.getElementById('pkgUnitCost').value || 0),
+        mode: document.getElementById('pkgMode').value || 'Cash',
         note: document.getElementById('pkgNote').value.trim()
       };
       const saveFn = () => {
@@ -1302,7 +1663,7 @@
           addAudit(`Edited packaging restock (${entry.qty} x ${entry.size} on ${entry.date})`);
         } else {
           state.packagingRestocks.unshift(entry);
-          addAudit(`Restocked ${entry.qty} x ${entry.size} on ${entry.date}`);
+          addAudit(`Restocked ${entry.qty} x ${entry.size} (${entry.mode}) on ${entry.date}`);
         }
         saveState(); resetPkgRestockForm(); renderAll(); showToast(editId ? 'Packaging restock updated.' : 'Packaging restocked.');
       };
@@ -1319,6 +1680,7 @@
         document.getElementById('pkgSize').value = item.size || '5kg';
         document.getElementById('pkgQty').value = item.qty ?? 0;
         document.getElementById('pkgUnitCost').value = item.unitCost ?? getBagRate(item.size || '5kg');
+        document.getElementById('pkgMode').value = item.mode || 'Cash';
         document.getElementById('pkgNote').value = item.note || '';
         document.getElementById('pkgSubmitBtn').textContent = 'Update Packaging Restock';
         document.getElementById('pkgRestockForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1403,13 +1765,14 @@
       r.onload = () => {
         try {
           const inc = JSON.parse(String(r.result));
-          ['millingBatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns'].forEach(k => {
+          ['millingBatches','dispatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns'].forEach(k => {
             if (Array.isArray(inc[k])) {
               const map = new Map(state[k].map(x => [x.id, x]));
               inc[k].forEach(x => { if (x && x.id) map.set(x.id, x); });
               state[k] = Array.from(map.values());
             }
           });
+          migrateAllMillingBatches(state);
           addAudit(`Imported ${f.name}`); saveState(); renderAll(); showToast('JSON imported.');
         } catch { alert('Invalid JSON.'); }
       };
@@ -1437,9 +1800,7 @@
       const wb = XLSX.utils.book_new();
 
       function appendJsonSheet(sheetName, rows, emptyHeaders) {
-        const ws = rows.length
-          ? XLSX.utils.json_to_sheet(rows)
-          : XLSX.utils.aoa_to_sheet([emptyHeaders]);
+        const ws = rows.length ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([emptyHeaders]);
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
       }
 
@@ -1448,17 +1809,16 @@
         ['Generated On', new Date().toISOString().replace('T', ' ').slice(0, 19)],
         [],
         ['Stage / Metric', 'Value'],
-        ['Unmilled Raw Maize (Kg)', t.unmilledMaizeKg],
-        ['Unmilled Maize Value (UGX)', Math.round(t.unmilledMaizeValue)],
-        ['Finished Flour in Store (Kg)', t.flourInStoreKg],
-        ['Flour in Store Value (UGX)', Math.round(t.flourInStoreValue)],
-        ['Finished Bran in Store (Kg)', t.branInStoreKg],
-        ['Bran in Store Value (UGX)', Math.round(t.branInStoreValue)],
-        ['Packaging Stock Value (UGX)', Math.round(t.totalPkgClosingValue)],
+        ['Total Stock Value (UGX)', Math.round(t.totalStockValue)],
+        ['  - Unmilled / Uncleaned Raw Maize Value (UGX)', Math.round(t.unmilledMaizeValue)],
+        ['  - Flour in Store Value (UGX)', Math.round(t.flourInStoreValue)],
+        ['  - Bran in Store Value (UGX)', Math.round(t.branInStoreValue)],
+        ['  - Packaging Stock Value (UGX)', Math.round(t.totalPkgClosingValue)],
         ['Actual Cash on Hand (UGX)', Math.round(t.liveCashDrawer)],
         ['Open Customer Credit (UGX)', Math.round(t.openCreditBalance)],
         ['Total Assets (UGX)', Math.round(t.totalAssets)],
         ['ALLAN Payable / Liability (UGX)', Math.round(t.allanBalanceDue)],
+        ['Memo: Unpaid Credit Packaging (UGX)', Math.round(t.totalPkgCreditDue)],
         ['Estimated Net Business Worth (UGX)', Math.round(t.netBusinessWorth)],
         [],
         ['Operational & P&L Totals', 'Value'],
@@ -1471,26 +1831,39 @@
         ['Total Production Loss (Kg)', t.totalProductionLossKg],
         ['Total Gross Sales (UGX)', Math.round(t.grossSales)],
         ['Total Cash/MoMo Collected (UGX)', Math.round(t.cashCollected)],
+        ['Total Paid to ALLAN (UGX)', Math.round(t.totalPaidToAllan)],
+        ['Total Packaging Cash Outflow (UGX)', Math.round(t.totalPkgCashOutflow)],
         ['Total Expenditures (UGX)', Math.round(t.totalOpex)],
         ['Adjusted Production P&L (UGX)', Math.round(t.adjustedBatchProfitLoss)]
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(worthRows), 'Business Worth');
 
       const millRows = state.millingBatches.map(b => {
-        const c = calcBatch(b);
+        const c = getBatchStageTotals(b);
         return {
           Batch_ID: b.batchId, Date: b.date, Supplier: b.supplier || 'ALLAN',
-          Status: c.isUnmilled ? 'Unmilled Raw' : 'Milled', Raw_Kg: c.rawKg, After_Clean_Kg: c.afterCleanKg,
-          Cleaning_Loss_Kg: c.cleaningLossKg, Flour_Kg: c.flourKg, Flour_Yield_Pct: Number(c.flourYieldPct.toFixed(1)),
-          Bran_Kg: c.branKg, Production_Loss_Kg: c.productionLossKg, Price_Per_Kg_UGX: Number(b.priceKg || 0),
-          Maize_Cost_UGX: Math.round(c.maizeCost), Labour_Cost_UGX: Math.round(c.labourCost), Electricity_Cost_UGX: Math.round(c.powerCost),
-          Bags_5kg: Number(b.pkg5 || 0), Bags_10kg: Number(b.pkg10 || 0), Bags_25kg: Number(b.pkg25 || 0), Bags_50kg: Number(b.pkg50 || 0),
+          Status: c.statusLabel, Raw_Kg: c.rawKg, Uncleaned_Raw_Kg: c.uncleanedRawKg,
+          After_Clean_Kg: c.afterCleanKg, Clean_Waiting_Kg: c.unmilledCleanedKg,
+          Cleaning_Loss_Kg: c.cleaningLossKg, Flour_Kg: c.flourKg,
+          Flour_Yield_Pct: Number(c.flourYieldPct.toFixed(1)),
+          Bran_Kg: c.branKg, Pending_Bran_Runs: c.pendingBranRunsCount,
+          Production_Loss_Kg: c.productionLossKg, Price_Per_Kg_UGX: c.priceKg,
+          Maize_Cost_UGX: Math.round(c.maizeCost), Labour_Cost_UGX: Math.round(c.labourCost),
+          Electricity_Cost_UGX: Math.round(c.powerCost),
+          Bags_5kg: c.pkg5, Bags_10kg: c.pkg10, Bags_25kg: c.pkg25, Bags_50kg: c.pkg50,
           Packaging_Cost_UGX: Math.round(c.packagingCost), Total_Batch_Cost_UGX: Math.round(c.totalBatchCost),
           Batch_Revenue_UGX: Math.round(c.batchRevenue), Batch_PnL_UGX: Math.round(c.batchProfitLoss),
           Payment_Type: b.paymentType || 'Credit Delivery'
         };
       });
-      appendJsonSheet('Production', millRows, ['Batch_ID','Date','Supplier','Status','Raw_Kg','After_Clean_Kg','Cleaning_Loss_Kg','Flour_Kg','Flour_Yield_Pct','Bran_Kg','Production_Loss_Kg','Maize_Cost_UGX','Labour_Cost_UGX','Electricity_Cost_UGX','Packaging_Cost_UGX','Batch_Revenue_UGX','Batch_PnL_UGX']);
+      appendJsonSheet('Production', millRows, ['Batch_ID','Date','Supplier','Status','Raw_Kg','Uncleaned_Raw_Kg','After_Clean_Kg','Clean_Waiting_Kg','Cleaning_Loss_Kg','Flour_Kg','Flour_Yield_Pct','Bran_Kg','Pending_Bran_Runs','Production_Loss_Kg','Maize_Cost_UGX','Labour_Cost_UGX','Electricity_Cost_UGX','Packaging_Cost_UGX','Batch_Revenue_UGX','Batch_PnL_UGX']);
+
+      const dispRows = state.dispatches.map(d => ({
+        Date: d.date, Route_Driver: d.route, SKU: d.sku, Loaded: d.loadedUnits, Sold: d.soldUnits,
+        Returned: d.returnedUnits, On_Truck: Math.max(0, Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits)),
+        Default_Price_Per_Kg: d.pricePerKg
+      }));
+      appendJsonSheet('Route Dispatches', dispRows, ['Date','Route_Driver','SKU','Loaded','Sold','Returned','On_Truck','Default_Price_Per_Kg']);
 
       const salesRows = state.sales.map(s => {
         const c = calcSale(s);
@@ -1524,9 +1897,9 @@
 
       const restockRows = state.packagingRestocks.map(r => ({
         Date: r.date, Bag_Size: r.size, Qty_Received: Number(r.qty || 0), Unit_Cost_UGX: Number(r.unitCost || 0),
-        Total_Cost_UGX: Math.round(Number(r.qty || 0) * Number(r.unitCost || 0)), Notes: r.note || ''
+        Payment_Mode: r.mode || 'Cash', Total_Cost_UGX: Math.round(Number(r.qty || 0) * Number(r.unitCost || 0)), Notes: r.note || ''
       }));
-      appendJsonSheet('Pkg Restocks', restockRows, ['Date','Bag_Size','Qty_Received','Unit_Cost_UGX','Total_Cost_UGX','Notes']);
+      appendJsonSheet('Pkg Restocks', restockRows, ['Date','Bag_Size','Qty_Received','Unit_Cost_UGX','Payment_Mode','Total_Cost_UGX','Notes']);
 
       let running = Number(state.allanOpeningBalance || 0);
       const supRows = state.supplierTxns.map(tx => {
@@ -1580,15 +1953,25 @@
       let totalRawKg=0,totalAfterCleanKg=0,totalCleaningLossKg=0,totalFlourKg=0,totalBranKg=0,totalProductionLossKg=0;
       let totalMaizeCost=0,totalPowerCost=0,totalLabourCost=0,totalProdPkgCost=0,totalBatchRevenue=0,rawBatchProfitLoss=0;
       let unmilledMaizeKg=0,unmilledMaizeValue=0,latestFlourPrice=0,latestBranPrice=0;
+      const usedBySize = { '5kg':0,'10kg':0,'25kg':0,'50kg':0 };
+
       state.millingBatches.forEach(b => {
-        const c = calcBatch(b);
-        totalRawKg += c.rawKg; totalMaizeCost += c.maizeCost; totalProdPkgCost += c.packagingCost;
-        if (c.isUnmilled) { unmilledMaizeKg += c.rawKg; unmilledMaizeValue += c.maizeCost; }
-        else {
-          totalAfterCleanKg += c.afterCleanKg; totalCleaningLossKg += c.cleaningLossKg; totalFlourKg += c.flourKg; totalBranKg += c.branKg;
-          totalProductionLossKg += c.productionLossKg; totalPowerCost += c.powerCost; totalLabourCost += c.labourCost;
-          totalBatchRevenue += c.batchRevenue; rawBatchProfitLoss += c.batchProfitLoss;
-        }
+        const c = getBatchStageTotals(b);
+        totalRawKg += c.rawKg;
+        totalMaizeCost += c.maizeCost;
+        totalProdPkgCost += c.packagingCost;
+        unmilledMaizeKg += c.uncleanedRawKg + c.unmilledCleanedKg;
+        unmilledMaizeValue += c.uncleanedRawValue + c.unmilledCleanedValue;
+        totalAfterCleanKg += c.afterCleanKg;
+        totalCleaningLossKg += c.cleaningLossKg;
+        totalFlourKg += c.flourKg;
+        totalBranKg += c.branKg;
+        totalProductionLossKg += c.productionLossKg;
+        totalPowerCost += c.powerCost;
+        totalLabourCost += c.labourCost;
+        totalBatchRevenue += c.batchRevenue;
+        rawBatchProfitLoss += c.batchProfitLoss;
+        usedBySize['5kg'] += c.pkg5; usedBySize['10kg'] += c.pkg10; usedBySize['25kg'] += c.pkg25; usedBySize['50kg'] += c.pkg50;
         if (Number(b.flourPriceKg||0) > 0 && latestFlourPrice === 0) latestFlourPrice = Number(b.flourPriceKg);
         if (Number(b.branPriceKg||0) > 0 && latestBranPrice === 0) latestBranPrice = Number(b.branPriceKg);
       });
@@ -1602,13 +1985,18 @@
       const flourInStoreValue = flourInStoreKg * latestFlourPrice;
       const branInStoreValue = branInStoreKg * latestBranPrice;
 
-      const usedBySize = { '5kg':0,'10kg':0,'25kg':0,'50kg':0 };
-      state.millingBatches.forEach(b => { usedBySize['5kg']+=Number(b.pkg5||0); usedBySize['10kg']+=Number(b.pkg10||0); usedBySize['25kg']+=Number(b.pkg25||0); usedBySize['50kg']+=Number(b.pkg50||0); });
-      let totalPkgClosingValue = 0;
+      let totalPkgClosingValue = 0, totalPkgCashOutflow = 0, totalPkgCreditDue = 0;
+      state.packagingRestocks.forEach(r => {
+        const cost = Number(r.qty || 0) * Number(r.unitCost || getBagRate(r.size));
+        if ((r.mode || 'Cash') === 'Credit') totalPkgCreditDue += cost;
+        else totalPkgCashOutflow += cost;
+      });
       ['5kg','10kg','25kg','50kg'].forEach(sz => {
         const close = Number(state.openingPackaging[sz]||0) + state.packagingRestocks.filter(r=>r.size===sz).reduce((s,r)=>s+Number(r.qty||0),0) - usedBySize[sz];
-        totalPkgClosingValue += close * getBagRate(sz);
+        totalPkgClosingValue += Math.max(0, close) * getBagRate(sz);
       });
+
+      const totalStockValue = unmilledMaizeValue + flourInStoreValue + branInStoreValue + totalPkgClosingValue;
 
       const totalCreditIssued = state.credits.reduce((s,c)=>s+Number(c.amount||0),0);
       const totalRepayments = state.repayments.reduce((s,r)=>s+Number(r.amount||0),0);
@@ -1616,15 +2004,25 @@
       const totalOpex = state.expenditures.reduce((s,x)=>s+Number(x.amount||0),0);
       const adjustedBatchProfitLoss = rawBatchProfitLoss - totalOpex;
 
-      let allanBalanceDue = Number(state.allanOpeningBalance||0);
-      state.supplierTxns.forEach(t => { allanBalanceDue += Number(t.suppliedAmount||0) - Number(t.paidAmount||0); });
+      let allanBalanceDue = Number(state.allanOpeningBalance||0), totalPaidToAllan = 0;
+      state.supplierTxns.forEach(t => {
+        allanBalanceDue += Number(t.suppliedAmount||0) - Number(t.paidAmount||0);
+        totalPaidToAllan += Number(t.paidAmount||0);
+      });
 
       const cashCollected = salesCashCollected + totalRepayments;
-      const liveCashDrawer = Number(state.openingCash||0) + cashCollected - totalOpex;
-      const totalAssets = unmilledMaizeValue + flourInStoreValue + branInStoreValue + totalPkgClosingValue + liveCashDrawer + openCreditBalance;
+      const liveCashDrawer = Number(state.openingCash||0) + cashCollected - totalOpex - totalPaidToAllan - totalPkgCashOutflow;
+      const totalAssets = totalStockValue + liveCashDrawer + openCreditBalance;
       const netBusinessWorth = totalAssets - allanBalanceDue;
 
-      return { totalRawKg,totalAfterCleanKg,totalCleaningLossKg,totalFlourKg,totalBranKg,overallFlourYieldPct,totalProductionLossKg,unmilledMaizeKg,unmilledMaizeValue,flourSoldKg,branSoldKg,flourInStoreKg,branInStoreKg,flourInStoreValue,branInStoreValue,latestFlourPrice,latestBranPrice,usedBySize,totalPkgClosingValue,totalMaizeCost,totalPowerCost,totalLabourCost,totalProdPkgCost,totalBatchRevenue,rawBatchProfitLoss,adjustedBatchProfitLoss,totalSoldKg,grossSales,salesCashCollected,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,allanBalanceDue,liveCashDrawer,totalAssets,netBusinessWorth };
+      return {
+        totalRawKg,totalAfterCleanKg,totalCleaningLossKg,totalFlourKg,totalBranKg,overallFlourYieldPct,totalProductionLossKg,
+        unmilledMaizeKg,unmilledMaizeValue,flourSoldKg,branSoldKg,flourInStoreKg,branInStoreKg,flourInStoreValue,branInStoreValue,
+        latestFlourPrice,latestBranPrice,usedBySize,totalPkgClosingValue,totalPkgCashOutflow,totalPkgCreditDue,totalStockValue,
+        totalMaizeCost,totalPowerCost,totalLabourCost,totalProdPkgCost,totalBatchRevenue,rawBatchProfitLoss,adjustedBatchProfitLoss,
+        totalSoldKg,grossSales,salesCashCollected,cashCollected,totalCreditIssued,totalRepayments,openCreditBalance,totalOpex,
+        allanBalanceDue,totalPaidToAllan,liveCashDrawer,totalAssets,netBusinessWorth
+      };
     }
 
     function renderRateStrip() {
@@ -1652,18 +2050,20 @@
       document.getElementById('dashboardKpis').innerHTML = `
         <div class="kpi-card green"><div class="label">Estimated Net Business Worth</div><div class="value ${worthCls}">${fmtUgx(t.netBusinessWorth)}</div><div class="sub">Assets ${fmtUgx(t.totalAssets)} &minus; ALLAN ${fmtUgx(t.allanBalanceDue)}</div></div>
         <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Adjusted Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
-        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">Collected ${fmtUgx(t.cashCollected)} &minus; Exp ${fmtUgx(t.totalOpex)}</div></div>
-        <div class="kpi-card amber"><div class="label">Packaging Stock Value</div><div class="value">${fmtUgx(t.totalPkgClosingValue)}</div><div class="sub">Unmilled Maize: ${fmtUgx(t.unmilledMaizeValue)}</div></div>
+        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">Coll ${fmtUgx(t.cashCollected)} &minus; Exp &minus; ALLAN Paid &minus; Pkg Cash</div></div>
+        <div class="kpi-card amber"><div class="label">Total Stock Value</div><div class="value">${fmtUgx(t.totalStockValue)}</div><div class="sub">Raw ${fmtUgx(t.unmilledMaizeValue)} &bull; Flour ${fmtUgx(t.flourInStoreValue)} &bull; Bran ${fmtUgx(t.branInStoreValue)} &bull; Pkg ${fmtUgx(t.totalPkgClosingValue)}</div></div>
       `;
 
       document.getElementById('businessWorthBody').innerHTML = `
-        <tr><td><strong>Raw / Unmilled Maize Stock</strong></td><td>${fmt(t.unmilledMaizeKg)} Kg</td><td class="num">${fmtUgx(t.unmilledMaizeValue)}</td></tr>
-        <tr><td><strong>Finished Flour Left in Store</strong></td><td>${fmt(t.flourInStoreKg)} Kg @ ${fmt(t.latestFlourPrice)} UGX/kg</td><td class="num">${fmtUgx(t.flourInStoreValue)}</td></tr>
-        <tr><td><strong>Finished Bran Left in Store</strong></td><td>${fmt(t.branInStoreKg)} Kg @ ${fmt(t.latestBranPrice)} UGX/kg</td><td class="num">${fmtUgx(t.branInStoreValue)}</td></tr>
-        <tr><td><strong>Packaging Bags Closing Value</strong></td><td>5kg, 10kg, 25kg, 50kg</td><td class="num">${fmtUgx(t.totalPkgClosingValue)}</td></tr>
-        <tr><td><strong>Actual Cash on Hand</strong></td><td>Opening + Collections &minus; Expenditures</td><td class="num">${fmtUgx(t.liveCashDrawer)}</td></tr>
+        <tr>
+          <td><strong>Total Stock Value</strong></td>
+          <td>Raw Maize ${fmt(t.unmilledMaizeKg)} Kg (${fmtUgx(t.unmilledMaizeValue)}) &bull; Flour ${fmt(t.flourInStoreKg)} Kg (${fmtUgx(t.flourInStoreValue)}) &bull; Bran ${fmt(t.branInStoreKg)} Kg (${fmtUgx(t.branInStoreValue)}) &bull; Pkg ${fmtUgx(t.totalPkgClosingValue)}</td>
+          <td class="num">${fmtUgx(t.totalStockValue)}</td>
+        </tr>
+        <tr><td><strong>Actual Cash on Hand</strong></td><td>Coll ${fmtUgx(t.cashCollected)} &minus; Exp ${fmtUgx(t.totalOpex)} &minus; ALLAN Paid ${fmtUgx(t.totalPaidToAllan)} &minus; Pkg Cash ${fmtUgx(t.totalPkgCashOutflow)}</td><td class="num">${fmtUgx(t.liveCashDrawer)}</td></tr>
         <tr><td><strong>Open Customer Credit</strong></td><td>Issued &minus; Repayments</td><td class="num">${fmtUgx(t.openCreditBalance)}</td></tr>
-        <tr><td><strong>Less: ALLAN Supplier Payable</strong></td><td>Outstanding balance</td><td class="num"><span class="loss-text">-${fmtUgx(t.allanBalanceDue)}</span></td></tr>
+        <tr><td><strong>Less: ALLAN Supplier Payable</strong></td><td>Paid to date: ${fmtUgx(t.totalPaidToAllan)}</td><td class="num"><span class="loss-text">-${fmtUgx(t.allanBalanceDue)}</span></td></tr>
+        <tr><td><strong>Memo: Unpaid Credit Packaging</strong></td><td>Excluded from cash deduction (informational)</td><td class="num">${fmtUgx(t.totalPkgCreditDue)}</td></tr>
         <tr><td><strong>Estimated Net Business Worth</strong></td><td>Total Assets &minus; ALLAN Payable</td><td class="num"><strong class="${worthCls}">${fmtUgx(t.netBusinessWorth)}</strong></td></tr>
       `;
 
@@ -1678,7 +2078,7 @@
       document.getElementById('execOpsBody').innerHTML = `
         <tr><td>Flour Produced</td><td>Yield: <strong>${t.overallFlourYieldPct.toFixed(1)}%</strong></td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
         <tr><td>Bran Produced</td><td>Animal feed output</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
-        <tr><td>Raw / Unmilled Maize</td><td>Waiting for milling</td><td class="num">${fmt(t.unmilledMaizeKg)} Kg</td></tr>
+        <tr><td>Raw / Waiting Maize</td><td>Uncleaned + Cleaned waiting</td><td class="num">${fmt(t.unmilledMaizeKg)} Kg</td></tr>
         <tr><td>Cleaning / Production Loss</td><td>Clean / Prod.</td><td class="num">${fmt(t.totalCleaningLossKg)} / ${fmt(t.totalProductionLossKg)} Kg</td></tr>
         <tr><td>Store Balance (Flour / Bran)</td><td>Remaining after sales</td><td class="num">${fmt(t.flourInStoreKg)} / ${fmt(t.branInStoreKg)} Kg</td></tr>
       `;
@@ -1686,7 +2086,7 @@
       document.getElementById('momKpis').innerHTML = `
         <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Adjusted Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
         <div class="kpi-card green"><div class="label">Flour Yield %</div><div class="value">${t.overallFlourYieldPct.toFixed(1)}%</div><div class="sub">Flour ${fmt(t.totalFlourKg)} Kg &bull; Bran ${fmt(t.totalBranKg)} Kg</div></div>
-        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">After ${fmtUgx(t.totalOpex)} expenses</div></div>
+        <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">After ${fmtUgx(t.totalOpex)} expenses &amp; ${fmtUgx(t.totalPaidToAllan)} ALLAN</div></div>
         <div class="kpi-card amber"><div class="label">Store Balance (Flour)</div><div class="value">${fmt(t.flourInStoreKg)} Kg</div><div class="sub">Bran left: ${fmt(t.branInStoreKg)} Kg</div></div>
       `;
 
@@ -1700,31 +2100,48 @@
       document.getElementById('prodKpis').innerHTML = `
         <div class="kpi-card green"><div class="label">Total Flour Produced</div><div class="value">${fmt(t.totalFlourKg)} Kg</div><div class="sub">Yield: <strong>${t.overallFlourYieldPct.toFixed(1)}%</strong></div></div>
         <div class="kpi-card"><div class="label">Total Bran Produced</div><div class="value">${fmt(t.totalBranKg)} Kg</div></div>
-        <div class="kpi-card amber"><div class="label">Unmilled Raw Maize</div><div class="value">${fmt(t.unmilledMaizeKg)} Kg</div><div class="sub">${fmtUgx(t.unmilledMaizeValue)}</div></div>
+        <div class="kpi-card amber"><div class="label">Uncleaned / Waiting Maize</div><div class="value">${fmt(t.unmilledMaizeKg)} Kg</div><div class="sub">${fmtUgx(t.unmilledMaizeValue)}</div></div>
         <div class="kpi-card red"><div class="label">Losses (Clean / Prod.)</div><div class="value">${fmt(t.totalCleaningLossKg)} / ${fmt(t.totalProductionLossKg)} Kg</div></div>
       `;
 
       document.getElementById('millingTableBody').innerHTML = state.millingBatches.map(b => {
-        const c = calcBatch(b);
+        const c = getBatchStageTotals(b);
+        const badgeCls = c.isManuallyClosed ? 'badge-green' : (c.statusLabel === 'In Progress' ? 'badge-blue' : 'badge-amber');
         const pnlCell = c.isUnmilled ? '&mdash;' : (canSeeBatchPnl()
           ? `<span class="${c.batchProfitLoss>=0?'profit-text':'loss-text'}">${fmtUgx(c.batchProfitLoss)}</span>`
           : `<button type="button" class="btn btn-light btn-sm" onclick="toggleDirectorPnlAccess()">Locked</button>`);
-        return `
+        const isOpen = expandedBatchIds.has(b.id);
+        let html = `
           <tr>
             <td><input type="checkbox" ${selectedMillingIds.has(b.id)?'checked':''} onchange="toggleSelect(selectedMillingIds,'${b.id}',this.checked)" /></td>
             <td><strong>${b.batchId}</strong></td><td>${b.date}</td>
-            <td>${c.isUnmilled?'<span class="badge badge-amber">Unmilled</span>':'<span class="badge badge-green">Milled</span>'}</td>
-            <td class="num">${fmt(c.rawKg)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.afterCleanKg)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.cleaningLossKg)}</td>
-            <td class="num"><strong>${c.isUnmilled?'&mdash;':fmt(c.flourKg)}</strong></td>
-            <td class="num"><strong>${c.isUnmilled?'&mdash;':c.flourYieldPct.toFixed(1)+'%'}</strong></td>
-            <td class="num">${c.isUnmilled?'&mdash;':fmt(c.branKg)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.productionLossKg)}</td>
-            <td class="num">${fmt(c.maizeCost)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.labourCost)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.powerCost)}</td>
-            <td class="num">${fmt(c.packagingCost)}</td><td class="num">${c.isUnmilled?'&mdash;':fmt(c.batchRevenue)}</td><td class="num">${pnlCell}</td>
+            <td><span class="badge ${badgeCls}">${c.statusLabel}</span>${c.hasPendingBran?` <span class="badge badge-amber">Bran Pending (${c.pendingBranRunsCount})</span>`:''}</td>
+            <td class="num">${fmt(c.rawKg)}</td>
+            <td class="num">${fmt(c.uncleanedRawKg)}</td>
+            <td class="num">${fmt(c.unmilledCleanedKg)}</td>
+            <td class="num">${fmt(c.cleaningLossKg)}</td>
+            <td class="num"><strong>${fmt(c.flourKg)}</strong></td>
+            <td class="num"><strong>${c.flourYieldPct.toFixed(1)}%</strong></td>
+            <td class="num">${fmt(c.branKg)}${c.hasPendingBran?'*':''}</td>
+            <td class="num">${fmt(c.productionLossKg)}</td>
+            <td class="num">${fmt(c.maizeCost)}</td><td class="num">${fmt(c.labourCost)}</td><td class="num">${fmt(c.powerCost)}</td>
+            <td class="num">${fmt(c.packagingCost)}</td><td class="num">${fmt(c.batchRevenue)}</td><td class="num">${pnlCell}</td>
             <td>
+              ${c.uncleanedRawKg>0?`<button type="button" class="btn btn-primary btn-sm" onclick="openCleanStageModal('${b.id}')">+ Clean</button>`:''}
+              ${c.unmilledCleanedKg>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="openMillStageModal('${b.id}')">+ Mill</button>`:''}
+              <button type="button" class="btn btn-light btn-sm" onclick="toggleBatchClosed('${b.id}')">${c.isManuallyClosed?'Reopen':'Close Batch'}</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="expandedBatchIds.${isOpen?'delete':'add'}('${b.id}');renderAll();">${isOpen?'Hide Logs':'Logs'}</button>
               <button type="button" class="btn btn-light btn-sm" onclick="editMillingBatch('${b.id}')">Edit</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="deleteSingle('millingBatches',selectedMillingIds,'${b.id}','production batch')">Delete</button>
             </td>
           </tr>`;
+        if (isOpen) {
+          const cleanRows = (b.cleaningLogs||[]).map(x => `<tr><td>Cleaning</td><td>${x.date}</td><td>Raw Used: ${fmt(x.rawUsedKg)} Kg</td><td>After Clean: ${fmt(x.cleanedKg)} Kg</td><td>&mdash;</td></tr>`).join('');
+          const millRows = (b.millingLogs||[]).map(x => `<tr><td>Milling</td><td>${x.date}</td><td>Cleaned Used: ${fmt(x.cleanedUsedKg)} Kg</td><td>Flour: ${fmt(x.flourKg)} Kg • Bran: ${x.branPending?`<span class="badge badge-amber">Pending (${fmt(x.branKg||0)} Kg logged)</span>`:fmt(x.branKg)+' Kg'}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="weighPendingBran('${b.id}','${x.id}')">${x.branPending?'Weigh Bran':'Add Bran'}</button></td></tr>`).join('');
+          const remSummary = `<tr style="background:#eef6fc;font-weight:700;"><td colspan="5">Remaining on Batch: Uncleaned Raw ${fmt(c.uncleanedRawKg)} Kg &bull; Clean Waiting ${fmt(c.unmilledCleanedKg)} Kg &bull; Pending Bran Runs: ${c.pendingBranRunsCount}</td></tr>`;
+          html += `<tr class="detail-row"><td colspan="19"><table class="sub-table"><thead><tr><th>Stage</th><th>Date</th><th>Input</th><th>Output</th><th>Action</th></tr></thead><tbody>${remSummary}${cleanRows}${millRows || (!cleanRows?'<tr><td colspan="5">No stage logs yet.</td></tr>':'')}</tbody></table></td></tr>`;
+        }
+        return html;
       }).join('');
 
       document.getElementById('salesKpis').innerHTML = `
@@ -1733,6 +2150,18 @@
         <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div></div>
         <div class="kpi-card amber"><div class="label">Total Sold Weight</div><div class="value">${fmt(t.totalSoldKg)} Kg</div><div class="sub">Flour left: ${fmt(t.flourInStoreKg)} Kg</div></div>
       `;
+
+      const openDispatches = state.dispatches.filter(d => (Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits)) > 0.001).length;
+      document.getElementById('dispatchOpenBadge').textContent = `${openDispatches} Open Route(s)`;
+      document.getElementById('dispatchTableBody').innerHTML = state.dispatches.length
+        ? state.dispatches.map(d => {
+            const meta = getSkuMeta(d.sku);
+            const u = meta.isBran ? 'Kg' : 'unit(s)';
+            const onTruck = Math.max(0, Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits));
+            const status = onTruck <= 0 ? '<span class="badge badge-green">Closed</span>' : '<span class="badge badge-amber">Out on Route</span>';
+            return `<tr><td>${d.date}</td><td><strong>${d.route}</strong></td><td>${d.sku}</td><td class="num">${fmt(d.loadedUnits)} ${u}</td><td class="num">${fmt(d.soldUnits)} ${u}</td><td class="num">${fmt(d.returnedUnits)} ${u}</td><td class="num"><strong>${fmt(onTruck)} ${u}</strong></td><td>${status}</td><td>${onTruck>0?`<button type="button" class="btn btn-secondary btn-sm" onclick="recordDispatchSale('${d.id}')">Log Sale</button> <button type="button" class="btn btn-light btn-sm" onclick="recordDispatchReturn('${d.id}')">Return</button>`:'Done'}</td></tr>`;
+          }).join('')
+        : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">No route dispatches logged yet.</td></tr>';
 
       const salesByDate = new Map();
       state.sales.forEach(s => { if (!salesByDate.has(s.date)) salesByDate.set(s.date, []); salesByDate.get(s.date).push(s); });
@@ -1795,6 +2224,7 @@
                 <td class="num">${fmt(r.qty)}</td>
                 <td class="num">${fmt(r.unitCost)}</td>
                 <td class="num">${fmtUgx(total)}</td>
+                <td>${r.mode || 'Cash'}</td>
                 <td>${r.note || '&mdash;'}</td>
                 <td>
                   <button type="button" class="btn btn-light btn-sm" onclick="editPkgRestock('${r.id}')">Edit</button>
@@ -1802,7 +2232,7 @@
                 </td>
               </tr>`;
           }).join('')
-        : '<tr><td colspan="8" style="text-align:center; color:var(--muted);">No packaging restock entries logged yet.</td></tr>';
+        : '<tr><td colspan="9" style="text-align:center; color:var(--muted);">No packaging restock entries logged yet.</td></tr>';
 
       let runSup = Number(state.allanOpeningBalance||0);
       const totSup = state.supplierTxns.reduce((s,x)=>s+Number(x.suppliedAmount||0),0);
@@ -1863,13 +2293,17 @@
         isRemoteUpdate = true;
         const keep = { activeRole: state.activeRole, activeTab: state.activeTab, gateUnlocked: state.gateUnlocked, directorPnlUnlocked: state.directorPnlUnlocked };
         state = Object.assign(structuredClone(BASELINE_STATE), remote, keep);
-        ['millingBatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns','auditLogs'].forEach(k => { state[k] = Array.isArray(remote[k]) ? remote[k] : []; });
+        ['millingBatches','dispatches','sales','credits','repayments','expenditures','packagingRestocks','supplierTxns','auditLogs'].forEach(k => {
+          const v = remote[k];
+          state[k] = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+        });
+        migrateAllMillingBatches(state);
         origSave(); renderAll(); isRemoteUpdate = false;
       });
     }
 
     const today = new Date().toISOString().slice(0, 10);
-    ['millDate','saleDate','credDate','repayDate','opexDate','pkgDate','supDate'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = today; });
+    ['millDate','saleDate','dispDate','credDate','repayDate','opexDate','pkgDate','supDate'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = today; });
     const dueEl = document.getElementById('credDueDate');
     if (dueEl && !dueEl.value) dueEl.value = new Date(Date.now() + 7*86400000).toISOString().slice(0,10);
 
