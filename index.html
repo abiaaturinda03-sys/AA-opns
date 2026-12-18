@@ -1355,21 +1355,224 @@
     }
 
     function downloadExcelWorkbook() {
-      if (!isAbia() || typeof XLSX === 'undefined') return;
+      if (!isAbia() || typeof XLSX === 'undefined') {
+        alert('Excel export library is unavailable or requires Abia access.');
+        return;
+      }
+
       const t = computeTotals();
+      const fname = `A_and_A_Distributors_${new Date().toISOString().slice(0, 10)}.xlsx`;
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+
+      function appendJsonSheet(sheetName, rows, emptyHeaders) {
+        const ws = rows.length
+          ? XLSX.utils.json_to_sheet(rows)
+          : XLSX.utils.aoa_to_sheet([emptyHeaders]);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      }
+
+      // 1. Business Worth & Executive Summary
+      const worthRows = [
+        ['A & A Distributors — Business Worth & Executive Summary'],
+        ['Generated On', new Date().toISOString().replace('T', ' ').slice(0, 19)],
+        [],
         ['Stage / Metric', 'Value'],
-        ['Unmilled Maize Value', Math.round(t.unmilledMaizeValue)],
-        ['Flour in Store Value', Math.round(t.flourInStoreValue)],
-        ['Bran in Store Value', Math.round(t.branInStoreValue)],
-        ['Packaging Stock Value', Math.round(t.totalPkgClosingValue)],
-        ['Cash on Hand', Math.round(t.liveCashDrawer)],
-        ['Open Credit', Math.round(t.openCreditBalance)],
-        ['ALLAN Payable', Math.round(t.allanBalanceDue)],
-        ['Estimated Net Business Worth', Math.round(t.netBusinessWorth)]
-      ]), 'Business Worth');
-      XLSX.writeFile(wb, `A_and_A_Distributors_${new Date().toISOString().slice(0,10)}.xlsx`);
+        ['Unmilled Raw Maize (Kg)', t.unmilledMaizeKg],
+        ['Unmilled Maize Value (UGX)', Math.round(t.unmilledMaizeValue)],
+        ['Finished Flour in Store (Kg)', t.flourInStoreKg],
+        ['Flour in Store Value (UGX)', Math.round(t.flourInStoreValue)],
+        ['Finished Bran in Store (Kg)', t.branInStoreKg],
+        ['Bran in Store Value (UGX)', Math.round(t.branInStoreValue)],
+        ['Packaging Stock Value (UGX)', Math.round(t.totalPkgClosingValue)],
+        ['Actual Cash on Hand (UGX)', Math.round(t.liveCashDrawer)],
+        ['Open Customer Credit (UGX)', Math.round(t.openCreditBalance)],
+        ['Total Assets (UGX)', Math.round(t.totalAssets)],
+        ['ALLAN Payable / Liability (UGX)', Math.round(t.allanBalanceDue)],
+        ['Estimated Net Business Worth (UGX)', Math.round(t.netBusinessWorth)],
+        [],
+        ['Operational & P&L Totals', 'Value'],
+        ['Total Raw Maize Bought (Kg)', t.totalRawKg],
+        ['Total After Clean (Kg)', t.totalAfterCleanKg],
+        ['Total Cleaning Loss (Kg)', t.totalCleaningLossKg],
+        ['Total Flour Produced (Kg)', t.totalFlourKg],
+        ['Overall Flour Yield (%)', Number(t.overallFlourYieldPct.toFixed(1))],
+        ['Total Bran Produced (Kg)', t.totalBranKg],
+        ['Total Production Loss (Kg)', t.totalProductionLossKg],
+        ['Total Gross Sales (UGX)', Math.round(t.grossSales)],
+        ['Total Cash/MoMo Collected (UGX)', Math.round(t.cashCollected)],
+        ['Total Expenditures (UGX)', Math.round(t.totalOpex)],
+        ['Adjusted Production P&L (UGX)', Math.round(t.adjustedBatchProfitLoss)]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(worthRows), 'Business Worth');
+
+      // 2. Production
+      const millRows = state.millingBatches.map(b => {
+        const c = calcBatch(b);
+        return {
+          Batch_ID: b.batchId,
+          Date: b.date,
+          Supplier: b.supplier || 'ALLAN',
+          Status: c.isUnmilled ? 'Unmilled Raw' : 'Milled',
+          Raw_Kg: c.rawKg,
+          After_Clean_Kg: c.afterCleanKg,
+          Cleaning_Loss_Kg: c.cleaningLossKg,
+          Flour_Kg: c.flourKg,
+          Flour_Yield_Pct: Number(c.flourYieldPct.toFixed(1)),
+          Bran_Kg: c.branKg,
+          Production_Loss_Kg: c.productionLossKg,
+          Price_Per_Kg_UGX: Number(b.priceKg || 0),
+          Maize_Cost_UGX: Math.round(c.maizeCost),
+          Labour_Cost_UGX: Math.round(c.labourCost),
+          Electricity_Cost_UGX: Math.round(c.powerCost),
+          Bags_5kg: Number(b.pkg5 || 0),
+          Bags_10kg: Number(b.pkg10 || 0),
+          Bags_25kg: Number(b.pkg25 || 0),
+          Bags_50kg: Number(b.pkg50 || 0),
+          Packaging_Cost_UGX: Math.round(c.packagingCost),
+          Total_Batch_Cost_UGX: Math.round(c.totalBatchCost),
+          Batch_Revenue_UGX: Math.round(c.batchRevenue),
+          Batch_PnL_UGX: Math.round(c.batchProfitLoss),
+          Payment_Type: b.paymentType || 'Credit Delivery'
+        };
+      });
+      appendJsonSheet('Production', millRows, [
+        'Batch_ID', 'Date', 'Supplier', 'Status', 'Raw_Kg', 'After_Clean_Kg',
+        'Cleaning_Loss_Kg', 'Flour_Kg', 'Flour_Yield_Pct', 'Bran_Kg', 'Production_Loss_Kg',
+        'Maize_Cost_UGX', 'Labour_Cost_UGX', 'Electricity_Cost_UGX', 'Packaging_Cost_UGX',
+        'Batch_Revenue_UGX', 'Batch_PnL_UGX'
+      ]);
+
+      // 3. Sales
+      const salesRows = state.sales.map(s => {
+        const c = calcSale(s);
+        return {
+          Date: s.date,
+          SKU: s.product,
+          Customer_Route: s.customer || '',
+          Packagings_Units: c.unitsCount,
+          Sold_Kg: c.soldKg,
+          Price_Per_Kg_UGX: c.pricePerKg,
+          Gross_Sale_UGX: Math.round(c.grossSale),
+          Cash_MoMo_UGX: Math.round(c.cashCollected),
+          Credit_UGX: Math.round(c.creditAmount)
+        };
+      });
+      appendJsonSheet('Sales', salesRows, [
+        'Date', 'SKU', 'Customer_Route', 'Packagings_Units', 'Sold_Kg',
+        'Price_Per_Kg_UGX', 'Gross_Sale_UGX', 'Cash_MoMo_UGX', 'Credit_UGX'
+      ]);
+
+      // 4. Credit Ledger
+      const creditRows = state.credits.map(cr => {
+        const paid = state.repayments
+          .filter(r => r.creditId === cr.id)
+          .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const rem = Math.max(0, Number(cr.amount || 0) - paid);
+        return {
+          Date: cr.date,
+          Customer: cr.customer,
+          Due_Date: cr.dueDate,
+          Credit_Issued_UGX: Math.round(Number(cr.amount || 0)),
+          Total_Paid_UGX: Math.round(paid),
+          Remaining_Balance_UGX: Math.round(rem),
+          Status: rem <= 0 ? 'Paid' : 'Open'
+        };
+      });
+      appendJsonSheet('Credit Ledger', creditRows, [
+        'Date', 'Customer', 'Due_Date', 'Credit_Issued_UGX',
+        'Total_Paid_UGX', 'Remaining_Balance_UGX', 'Status'
+      ]);
+
+      // 5. Repayments
+      const repayRows = state.repayments.map(r => {
+        const cr = state.credits.find(c => c.id === r.creditId);
+        return {
+          Date: r.date,
+          Customer: cr ? cr.customer : r.creditId,
+          Amount_Paid_UGX: Math.round(Number(r.amount || 0)),
+          Mode: r.mode || ''
+        };
+      });
+      appendJsonSheet('Repayments', repayRows, ['Date', 'Customer', 'Amount_Paid_UGX', 'Mode']);
+
+      // 6. Expenditures
+      const opexRows = state.expenditures.map(x => ({
+        Date: x.date,
+        Category: x.category,
+        Amount_UGX: Math.round(Number(x.amount || 0)),
+        Notes: x.note || ''
+      }));
+      appendJsonSheet('Expenditures', opexRows, ['Date', 'Category', 'Amount_UGX', 'Notes']);
+
+      // 7. Packaging Stock Summary
+      const pkgRows = ['5kg', '10kg', '25kg', '50kg'].map(sz => {
+        const rate = getBagRate(sz);
+        const open = Number(state.openingPackaging[sz] || 0);
+        const restocked = state.packagingRestocks
+          .filter(r => r.size === sz)
+          .reduce((sum, r) => sum + Number(r.qty || 0), 0);
+        const used = t.usedBySize[sz] || 0;
+        const close = open + restocked - used;
+        return {
+          Bag_SKU: sz,
+          Unit_Cost_UGX: rate,
+          Opening_Stock: open,
+          Restocked: restocked,
+          Used_in_Production: used,
+          Closing_Stock: close,
+          Closing_Value_UGX: Math.round(close * rate)
+        };
+      });
+      appendJsonSheet('Packaging', pkgRows, [
+        'Bag_SKU', 'Unit_Cost_UGX', 'Opening_Stock', 'Restocked',
+        'Used_in_Production', 'Closing_Stock', 'Closing_Value_UGX'
+      ]);
+
+      // 8. Packaging Restocks
+      const restockRows = state.packagingRestocks.map(r => ({
+        Date: r.date,
+        Bag_Size: r.size,
+        Qty_Received: Number(r.qty || 0),
+        Unit_Cost_UGX: Number(r.unitCost || 0),
+        Total_Cost_UGX: Math.round(Number(r.qty || 0) * Number(r.unitCost || 0)),
+        Notes: r.note || ''
+      }));
+      appendJsonSheet('Pkg Restocks', restockRows, [
+        'Date', 'Bag_Size', 'Qty_Received', 'Unit_Cost_UGX', 'Total_Cost_UGX', 'Notes'
+      ]);
+
+      // 9. ALLAN Supplier Ledger
+      let running = Number(state.allanOpeningBalance || 0);
+      const supRows = state.supplierTxns.map(tx => {
+        running += Number(tx.suppliedAmount || 0) - Number(tx.paidAmount || 0);
+        return {
+          Txn_ID: tx.txnId || tx.id,
+          Date: tx.date,
+          Type: tx.type,
+          Mode: tx.mode,
+          Notes: tx.note || '',
+          Supplied_UGX: Math.round(Number(tx.suppliedAmount || 0)),
+          Paid_UGX: Math.round(Number(tx.paidAmount || 0)),
+          Running_Balance_UGX: Math.round(running)
+        };
+      });
+      appendJsonSheet('ALLAN Supplier', supRows, [
+        'Txn_ID', 'Date', 'Type', 'Mode', 'Notes',
+        'Supplied_UGX', 'Paid_UGX', 'Running_Balance_UGX'
+      ]);
+
+      // 10. Audit Trail
+      const auditRows = state.auditLogs.map(a => ({
+        Timestamp: a.time,
+        Role: a.role,
+        Action: a.action
+      }));
+      appendJsonSheet('Audit Trail', auditRows, ['Timestamp', 'Role', 'Action']);
+
+      XLSX.writeFile(wb, fname);
+      addAudit(`Downloaded full multi-sheet Excel workbook ${fname}`);
+      saveState();
+      showToast('Full multi-sheet Excel workbook downloaded.');
     }
 
     function toggleSelect(set, id, checked) { if (checked) set.add(id); else set.delete(id); updateBulkButtons(); }
