@@ -187,9 +187,12 @@
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
     #tab-dashboard th, #tab-dashboard td { white-space: normal; word-break: break-word; min-width: 110px; }
     #tab-dashboard .kpi-card .value, #tab-dashboard .kpi-card .sub { overflow-wrap: anywhere; word-break: break-word; }
-    body.edit-delete-disabled .btn-edit-action,
-    body.edit-delete-disabled .btn-delete-action,
-    body.edit-delete-disabled .bulk-bar { display: none !important; }
+    .btn-edit-action,
+    .btn-delete-action,
+    .bulk-bar { display: none; }
+    body.edit-delete-enabled .btn-edit-action,
+    body.edit-delete-enabled .btn-delete-action { display: inline-flex; }
+    body.edit-delete-enabled .bulk-bar { display: flex; }
     th { background: linear-gradient(180deg, #e6f4fb, #d8eef8); color: var(--brand-blue-dark); font-weight: 700; position: sticky; top: 0; z-index: 2; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr:hover td { background: #f4fafe; }
@@ -927,6 +930,21 @@
     </div>
   </div>
 
+  <!-- ENTRY EDIT MODAL (CREDIT / OPEX / SUPPLIER) -->
+  <div class="modal-backdrop" id="entryEditModal">
+    <div class="modal-box">
+      <h3 id="entryEditTitle">Edit Entry</h3>
+      <p id="entryEditDesc">Update the fields below and save.</p>
+      <form id="entryEditForm" onsubmit="submitEntryEditModal(event)">
+        <div class="form-grid" id="entryEditFields"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-light" onclick="closeEntryEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1141,13 +1159,17 @@
     }
 
     function syncEditDeleteUI() {
-      const enabled = Boolean(state.editDeleteEnabled);
-      document.body.classList.toggle('edit-delete-disabled', !enabled);
+      const enabled = isAbia() && Boolean(state.editDeleteEnabled);
+      if (!isAbia() && state.editDeleteEnabled) {
+        state.editDeleteEnabled = false;
+      }
+      document.body.classList.toggle('edit-delete-enabled', enabled);
       const btn = document.getElementById('toggleEditDeleteBtn');
       if (btn) {
         btn.textContent = enabled ? 'Edit & Delete: ON' : 'Edit & Delete: OFF';
         btn.className = enabled ? 'btn btn-danger btn-sm' : 'btn btn-light btn-sm';
       }
+      updateBulkButtons();
     }
 
     function toggleEditDeleteButtons() {
@@ -1453,26 +1475,36 @@
     }
 
     function editMillingBatch(id) {
+      if (!isAbia() || !state.editDeleteEnabled) { alert('Turn ON Edit & Delete in Control & Settings first.'); return; }
       const item = state.millingBatches.find(x => x.id === id);
       if (!item) return;
       requestAuth('Verify Edit', 'Enter your password to edit this batch.', [state.activeRole, 'Abia', 'Abel'], () => {
-        document.getElementById('millEditId').value = item.id;
-        document.getElementById('millBatchId').value = item.batchId;
-        document.getElementById('millDate').value = item.date;
-        document.getElementById('millRawKg').value = item.rawKg;
-        document.getElementById('millAfterCleanKg').value = item.afterCleanKg;
-        document.getElementById('millPriceKg').value = item.priceKg;
-        document.getElementById('millFlourKg').value = item.flourKg;
-        document.getElementById('millBranKg').value = item.branKg;
-        document.getElementById('millFlourPriceKg').value = item.flourPriceKg ?? 0;
-        document.getElementById('millBranPriceKg').value = item.branPriceKg ?? 0;
-        document.getElementById('millPkg5').value = item.pkg5 ?? 0;
-        document.getElementById('millPkg10').value = item.pkg10 ?? 0;
-        document.getElementById('millPkg25').value = item.pkg25 ?? 0;
-        document.getElementById('millPkg50').value = item.pkg50 ?? 0;
-        document.getElementById('millPaymentType').value = item.paymentType || 'Credit Delivery';
-        document.getElementById('millSubmitBtn').textContent = 'Update Production Batch';
-        updateMillingPreview();
+        const payOpts = ['Credit Delivery', 'Paid Cash'].map(o => `<option value="${o}" ${(item.paymentType || 'Credit Delivery') === o ? 'selected' : ''}>${o}</option>`).join('');
+        openEntryEditModal(
+          'Edit Production Batch',
+          `Updating batch ${item.batchId || item.id}.`,
+          `
+            <div class="form-group"><label for="edMillBatchId">Batch ID</label><input type="text" id="edMillBatchId" value="${(item.batchId || '').replace(/"/g, '&quot;')}" required /></div>
+            <div class="form-group"><label for="edMillDate">Date</label><input type="date" id="edMillDate" value="${item.date || ''}" required /></div>
+            <div class="form-group"><label for="edMillRawKg">Raw Maize (Kg)</label><input type="number" id="edMillRawKg" step="0.1" min="0" value="${Number(item.rawKg || 0)}" required /></div>
+            <div class="form-group"><label for="edMillPriceKg">Buying Price / Kg (UGX)</label><input type="number" id="edMillPriceKg" step="1" min="0" value="${Number(item.priceKg || 0)}" required /></div>
+            <div class="form-group"><label for="edMillFlourPrice">Flour Price / Kg (UGX)</label><input type="number" id="edMillFlourPrice" step="1" min="0" value="${Number(item.flourPriceKg || 0)}" /></div>
+            <div class="form-group"><label for="edMillBranPrice">Bran Price / Kg (UGX)</label><input type="number" id="edMillBranPrice" step="1" min="0" value="${Number(item.branPriceKg || 0)}" /></div>
+            <div class="form-group"><label for="edMillPayType">ALLAN Supply Terms</label><select id="edMillPayType">${payOpts}</select></div>
+          `,
+          () => {
+            item.batchId = document.getElementById('edMillBatchId').value.trim() || item.batchId;
+            item.date = document.getElementById('edMillDate').value || item.date;
+            item.rawKg = Math.max(0, Number(document.getElementById('edMillRawKg').value) || 0);
+            item.priceKg = Math.max(0, Number(document.getElementById('edMillPriceKg').value) || 0);
+            item.flourPriceKg = Math.max(0, Number(document.getElementById('edMillFlourPrice').value) || 0);
+            item.branPriceKg = Math.max(0, Number(document.getElementById('edMillBranPrice').value) || 0);
+            item.paymentType = document.getElementById('edMillPayType').value || item.paymentType;
+            syncMillingBatchToSupplierLedger(item);
+            addAudit(`Edited batch ${item.batchId}`);
+            saveState(); renderAll(); showToast('Production batch updated.');
+          }
+        );
       });
     }
 
@@ -1659,18 +1691,36 @@
     }
 
     function editSaleEntry(id) {
+      if (!isAbia() || !state.editDeleteEnabled) { alert('Turn ON Edit & Delete in Control & Settings first.'); return; }
       const s = state.sales.find(x => x.id === id); if (!s) return;
       const c = calcSale(s);
       requestAuth('Verify Edit', 'Enter your password to edit this sale.', [state.activeRole, 'Abia', 'Abel'], () => {
-        document.getElementById('saleEditId').value = s.id;
-        document.getElementById('saleDate').value = s.date;
-        document.getElementById('saleCustomer').value = s.customer || '';
-        document.getElementById('salePaymentMode').value = c.paymentMode || 'Cash';
-        document.getElementById('saleCashCollected').value = c.cashCollected;
-        document.getElementById('saleSkuRowsContainer').innerHTML = '';
-        addSaleSkuRow({ product: s.product, unitsCount: c.unitsCount, pricePerKg: c.pricePerKg });
-        document.getElementById('addSaleSkuBtn').style.display = 'none';
-        document.getElementById('saleSubmitBtn').textContent = 'Update Sales Entry';
+        const skuOpts = SALE_SKU_OPTIONS.map(o => `<option value="${o.label}" ${o.label === s.product ? 'selected' : ''}>${o.label}</option>`).join('');
+        const modeOpts = SALE_PAYMENT_MODES.map(m => `<option value="${m}" ${m === c.paymentMode ? 'selected' : ''}>${m}</option>`).join('');
+        openEntryEditModal(
+          'Edit Sales Entry',
+          `Updating sale for ${s.date}.`,
+          `
+            <div class="form-group"><label for="edSaleDate">Date</label><input type="date" id="edSaleDate" value="${s.date || ''}" required /></div>
+            <div class="form-group"><label for="edSaleProduct">SKU / Packaging</label><select id="edSaleProduct">${skuOpts}</select></div>
+            <div class="form-group"><label for="edSaleUnits">Units / Bags</label><input type="number" id="edSaleUnits" step="any" min="0" value="${Number(c.unitsCount || 0)}" required /></div>
+            <div class="form-group"><label for="edSalePriceKg">Price / Kg (UGX)</label><input type="number" id="edSalePriceKg" step="any" min="0" value="${Number(c.pricePerKg || 0)}" required /></div>
+            <div class="form-group"><label for="edSaleCash">Amount Collected (UGX)</label><input type="number" id="edSaleCash" step="any" min="0" value="${Number(c.cashCollected || 0)}" required /></div>
+            <div class="form-group"><label for="edSaleMode">Settlement Channel</label><select id="edSaleMode">${modeOpts}</select></div>
+            <div class="form-group"><label for="edSaleCustomer">Customer / Route Note</label><input type="text" id="edSaleCustomer" value="${(s.customer || '').replace(/"/g, '&quot;')}" /></div>
+          `,
+          () => {
+            s.date = document.getElementById('edSaleDate').value || s.date;
+            s.product = document.getElementById('edSaleProduct').value || s.product;
+            s.unitsCount = Math.max(0, Number(document.getElementById('edSaleUnits').value) || 0);
+            s.pricePerKg = Math.max(0, Number(document.getElementById('edSalePriceKg').value) || 0);
+            s.cashCollected = Math.max(0, Number(document.getElementById('edSaleCash').value) || 0);
+            s.paymentMode = document.getElementById('edSaleMode').value || 'Cash';
+            s.customer = document.getElementById('edSaleCustomer').value.trim();
+            addAudit(`Edited sale ${s.product} (${s.paymentMode})`);
+            saveState(); renderAll(); showToast('Sales entry updated.');
+          }
+        );
       });
     }
 
@@ -1776,66 +1826,103 @@
       else saveFn();
     }
 
+    let pendingEditSaveFn = null;
+
+    function openEntryEditModal(title, desc, fieldsHtml, onSave) {
+      pendingEditSaveFn = onSave;
+      document.getElementById('entryEditTitle').textContent = title;
+      document.getElementById('entryEditDesc').textContent = desc;
+      document.getElementById('entryEditFields').innerHTML = fieldsHtml;
+      document.getElementById('entryEditModal').classList.add('open');
+    }
+
+    function closeEntryEditModal() {
+      pendingEditSaveFn = null;
+      document.getElementById('entryEditModal').classList.remove('open');
+    }
+
+    function submitEntryEditModal(e) {
+      e.preventDefault();
+      if (typeof pendingEditSaveFn === 'function') pendingEditSaveFn();
+      closeEntryEditModal();
+    }
+
     function editCreditEntry(id) {
+      if (!isAbia() || !state.editDeleteEnabled) { alert('Turn ON Edit & Delete in Control & Settings first.'); return; }
       const c = state.credits.find(x => x.id === id);
       if (!c) return;
       requestAuth('Verify Edit', 'Enter your password to edit this credit entry.', [state.activeRole, 'Abia', 'Abel'], () => {
-        const customer = prompt('Customer Name:', c.customer || '');
-        if (customer === null) return;
-        const amountStr = prompt('Credit Amount (UGX):', String(c.amount || 0));
-        if (amountStr === null) return;
-        const date = prompt('Credit Date (YYYY-MM-DD):', c.date || '');
-        if (date === null) return;
-        const dueDate = prompt('Due Date (YYYY-MM-DD):', c.dueDate || '');
-        if (dueDate === null) return;
-        c.customer = customer.trim() || c.customer;
-        c.amount = Math.max(0, Number(amountStr) || c.amount);
-        c.date = date.trim() || c.date;
-        c.dueDate = dueDate.trim() || c.dueDate;
-        addAudit(`Edited credit entry for ${c.customer}`);
-        saveState(); renderAll(); showToast('Credit entry updated.');
+        openEntryEditModal(
+          'Edit Credit Entry',
+          `Updating credit record for ${c.customer || 'customer'}.`,
+          `
+            <div class="form-group"><label for="edCredCustomer">Customer Name</label><input type="text" id="edCredCustomer" value="${(c.customer || '').replace(/"/g, '&quot;')}" required /></div>
+            <div class="form-group"><label for="edCredAmount">Credit Amount (UGX)</label><input type="number" id="edCredAmount" step="any" min="0" value="${Number(c.amount || 0)}" required /></div>
+            <div class="form-group"><label for="edCredDate">Credit Date</label><input type="date" id="edCredDate" value="${c.date || ''}" required /></div>
+            <div class="form-group"><label for="edCredDue">Due Date</label><input type="date" id="edCredDue" value="${c.dueDate || ''}" required /></div>
+          `,
+          () => {
+            c.customer = document.getElementById('edCredCustomer').value.trim() || c.customer;
+            c.amount = Math.max(0, Number(document.getElementById('edCredAmount').value) || 0);
+            c.date = document.getElementById('edCredDate').value || c.date;
+            c.dueDate = document.getElementById('edCredDue').value || c.dueDate;
+            addAudit(`Edited credit entry for ${c.customer}`);
+            saveState(); renderAll(); showToast('Credit entry updated.');
+          }
+        );
       });
     }
 
     function editOpexEntry(id) {
+      if (!isAbia() || !state.editDeleteEnabled) { alert('Turn ON Edit & Delete in Control & Settings first.'); return; }
       const x = state.expenditures.find(item => item.id === id);
       if (!x) return;
       requestAuth('Verify Edit', 'Enter your password to edit this expenditure.', [state.activeRole, 'Abia', 'Abel'], () => {
-        const date = prompt('Date (YYYY-MM-DD):', x.date || '');
-        if (date === null) return;
-        const category = prompt(`Category (${OPEX_CATEGORIES.join(' / ')}):`, x.category || 'Other Expenses');
-        if (category === null) return;
-        const amountStr = prompt('Amount (UGX):', String(x.amount || 0));
-        if (amountStr === null) return;
-        const note = prompt('Notes:', x.note || '');
-        if (note === null) return;
-        x.date = date.trim() || x.date;
-        x.category = category.trim() || x.category;
-        x.amount = Math.max(0, Number(amountStr) || x.amount);
-        x.note = note.trim();
-        addAudit(`Edited expenditure ${x.category} (${fmtUgx(x.amount)})`);
-        saveState(); renderAll(); showToast('Expenditure updated.');
+        const opts = OPEX_CATEGORIES.map(o => `<option value="${o}" ${o === x.category ? 'selected' : ''}>${o}</option>`).join('');
+        openEntryEditModal(
+          'Edit Expenditure',
+          'Update the expenditure details below.',
+          `
+            <div class="form-group"><label for="edOpexDate">Date</label><input type="date" id="edOpexDate" value="${x.date || ''}" required /></div>
+            <div class="form-group"><label for="edOpexCat">Category</label><select id="edOpexCat">${opts}</select></div>
+            <div class="form-group"><label for="edOpexAmt">Amount (UGX)</label><input type="number" id="edOpexAmt" step="any" min="0" value="${Number(x.amount || 0)}" required /></div>
+            <div class="form-group"><label for="edOpexNote">Notes</label><input type="text" id="edOpexNote" value="${(x.note || '').replace(/"/g, '&quot;')}" /></div>
+          `,
+          () => {
+            x.date = document.getElementById('edOpexDate').value || x.date;
+            x.category = document.getElementById('edOpexCat').value || x.category;
+            x.amount = Math.max(0, Number(document.getElementById('edOpexAmt').value) || 0);
+            x.note = document.getElementById('edOpexNote').value.trim();
+            addAudit(`Edited expenditure ${x.category} (${fmtUgx(x.amount)})`);
+            saveState(); renderAll(); showToast('Expenditure updated.');
+          }
+        );
       });
     }
 
     function editSupplierEntry(id) {
+      if (!isAbia() || !state.editDeleteEnabled) { alert('Turn ON Edit & Delete in Control & Settings first.'); return; }
       const tx = state.supplierTxns.find(item => item.id === id);
       if (!tx) return;
       requestAuth('Verify Edit', 'Enter your password to edit this ALLAN ledger entry.', [state.activeRole, 'Abia', 'Abel'], () => {
-        const date = prompt('Date (YYYY-MM-DD):', tx.date || '');
-        if (date === null) return;
-        const suppliedStr = prompt('Supplied Amount (UGX):', String(tx.suppliedAmount || 0));
-        if (suppliedStr === null) return;
-        const paidStr = prompt('Paid Amount (UGX):', String(tx.paidAmount || 0));
-        if (paidStr === null) return;
-        const note = prompt('Notes:', tx.note || '');
-        if (note === null) return;
-        tx.date = date.trim() || tx.date;
-        tx.suppliedAmount = Math.max(0, Number(suppliedStr) || 0);
-        tx.paidAmount = Math.max(0, Number(paidStr) || 0);
-        tx.note = note.trim();
-        addAudit(`Edited ALLAN entry ${tx.txnId || tx.id}`);
-        saveState(); renderAll(); showToast('ALLAN ledger entry updated.');
+        openEntryEditModal(
+          'Edit ALLAN Ledger Entry',
+          `Updating ${tx.txnId || tx.id}.`,
+          `
+            <div class="form-group"><label for="edSupDate">Date</label><input type="date" id="edSupDate" value="${tx.date || ''}" required /></div>
+            <div class="form-group"><label for="edSupAmt">Supplied Amount (UGX)</label><input type="number" id="edSupAmt" step="any" min="0" value="${Number(tx.suppliedAmount || 0)}" required /></div>
+            <div class="form-group"><label for="edSupPaid">Paid Amount (UGX)</label><input type="number" id="edSupPaid" step="any" min="0" value="${Number(tx.paidAmount || 0)}" required /></div>
+            <div class="form-group"><label for="edSupNote">Notes</label><input type="text" id="edSupNote" value="${(tx.note || '').replace(/"/g, '&quot;')}" /></div>
+          `,
+          () => {
+            tx.date = document.getElementById('edSupDate').value || tx.date;
+            tx.suppliedAmount = Math.max(0, Number(document.getElementById('edSupAmt').value) || 0);
+            tx.paidAmount = Math.max(0, Number(document.getElementById('edSupPaid').value) || 0);
+            tx.note = document.getElementById('edSupNote').value.trim();
+            addAudit(`Edited ALLAN entry ${tx.txnId || tx.id}`);
+            saveState(); renderAll(); showToast('ALLAN ledger entry updated.');
+          }
+        );
       });
     }
 
@@ -2152,6 +2239,10 @@
     }
 
     function bulkDelete(field, set, label) {
+      if (!isAbia() || !state.editDeleteEnabled) {
+        alert('Turn ON Edit & Delete in Control & Settings (Abia) first.');
+        return;
+      }
       const ids = Array.from(set); if (!ids.length) return;
       requestAuth('Confirm Bulk Delete', `Enter password to permanently delete ${ids.length} ${label}.`, [state.activeRole, 'Abia', 'Abel'], () => {
         if (field === 'sales') {
@@ -2181,7 +2272,12 @@
         ['opexSelectedCount','opexBulkDeleteBtn',selectedOpexIds],
         ['pkgRestockSelectedCount','pkgRestockBulkDeleteBtn',selectedPkgRestockIds],
         ['supSelectedCount','supBulkDeleteBtn',selectedSupplierIds]
-      ].forEach(([c,b,s]) => { document.getElementById(c).textContent = s.size; document.getElementById(b).disabled = s.size === 0; });
+      ].forEach(([c,b,s]) => {
+        const countEl = document.getElementById(c);
+        const btnEl = document.getElementById(b);
+        if (countEl) countEl.textContent = s.size;
+        if (btnEl) btnEl.disabled = !(isAbia() && state.editDeleteEnabled) || s.size === 0;
+      });
     }
 
     function computeTotals() {
