@@ -107,6 +107,35 @@
     .rate-strip.visible { display: flex; }
     .rate-strip span strong { color: var(--brand-blue-dark); }
     .rate-strip span.green-tag strong { color: var(--brand-green-dark); }
+    .page-summary-strip {
+      background: linear-gradient(90deg, #ffffff 0%, #f0f9ff 55%, #f0fdf4 100%);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--brand-green);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.82rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .page-summary-strip .summary-title {
+      font-weight: 800;
+      color: var(--brand-blue-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      font-size: 0.74rem;
+    }
+    .page-summary-strip .summary-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      color: var(--muted);
+    }
+    .page-summary-strip strong { color: var(--text); }
 
     .nav-tabs {
       display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; padding: 10px;
@@ -320,6 +349,7 @@
 
     <!-- 1. EXECUTIVE DASHBOARD -->
     <section id="tab-dashboard" class="tab-panel">
+      <div class="page-summary-strip" id="summary-dashboard"></div>
       <div class="kpi-grid" id="dashboardKpis"></div>
 
       <div class="card">
@@ -343,7 +373,7 @@
 
       <div class="grid-2">
         <div class="card">
-          <h2>Executive Financial &amp; Adjusted Production P&amp;L</h2>
+          <h2>Executive Financial &amp; Production P&amp;L</h2>
           <div class="table-wrap">
             <table>
               <thead>
@@ -369,6 +399,7 @@
 
     <!-- 2. MOM & MTD ANALYTICS -->
     <section id="tab-mom" class="tab-panel active">
+      <div class="page-summary-strip" id="summary-mom"></div>
       <div class="kpi-grid" id="momKpis"></div>
       <div class="card">
         <h2>MTD vs. LMTD &amp; Monthly Performance Analytics</h2>
@@ -392,6 +423,7 @@
 
     <!-- 3. PRODUCTION -->
     <section id="tab-milling" class="tab-panel">
+      <div class="page-summary-strip" id="summary-milling"></div>
       <div class="kpi-grid" id="prodKpis"></div>
       <div class="card">
         <h2>Log Production Batch (ALLAN Delivery Intake — Then Log Cleaning &amp; Milling Stages)</h2>
@@ -471,6 +503,7 @@
 
     <!-- 4. SALES & RECEIVABLES -->
     <section id="tab-sales" class="tab-panel">
+      <div class="page-summary-strip" id="summary-sales"></div>
       <div class="kpi-grid" id="salesKpis"></div>
 
       <!-- ROUTE DISPATCH TRACKER -->
@@ -583,6 +616,7 @@
 
     <!-- 5. CREDIT LEDGER -->
     <section id="tab-credit" class="tab-panel">
+      <div class="page-summary-strip" id="summary-credit"></div>
       <div class="grid-2">
         <div class="card">
           <h2>Record New Credit Sale</h2>
@@ -641,6 +675,7 @@
 
     <!-- 6. EXPENDITURES -->
     <section id="tab-expenditures" class="tab-panel">
+      <div class="page-summary-strip" id="summary-expenditures"></div>
       <div class="card">
         <h2>Log Daily Operational Expenditures <span class="badge badge-blue" id="opexDraftBadge">1 Row Ready</span></h2>
         <form id="opexForm" onsubmit="handleOpexBatchSubmit(event)">
@@ -676,6 +711,7 @@
 
     <!-- 7. PACKAGING INVENTORY -->
     <section id="tab-packaging" class="tab-panel">
+      <div class="page-summary-strip" id="summary-packaging"></div>
       <div class="kpi-grid" id="pkgKpis"></div>
       <div class="card">
         <h2>Live Branded Packaging Stock</h2>
@@ -752,6 +788,7 @@
 
     <!-- 8. SUPPLIER LEDGER (ALLAN) -->
     <section id="tab-suppliers" class="tab-panel">
+      <div class="page-summary-strip" id="summary-suppliers"></div>
       <div class="kpi-grid" id="supplierKpis"></div>
       <div class="card">
         <h2>Log ALLAN Maize Delivery or Settlement</h2>
@@ -799,6 +836,7 @@
 
     <!-- 9. CONTROL & SETTINGS (ABIA ONLY) -->
     <section id="tab-settings" class="tab-panel">
+      <div class="page-summary-strip" id="summary-settings"></div>
       <div class="card">
         <h2>Administrator Tools &amp; Backup Controls (Abia Only)</h2>
         <div class="admin-toolbar">
@@ -2051,6 +2089,7 @@
       }
 
       const t = computeTotals();
+      renderPageSummaries(t);
       const fname = `A_and_A_Distributors_${new Date().toISOString().slice(0, 10)}.xlsx`;
       const wb = XLSX.utils.book_new();
 
@@ -2382,14 +2421,94 @@
       } else { strip.classList.remove('visible'); strip.innerHTML = ''; }
     }
 
+    function setSummary(id, title, items) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = `<span class="summary-title">${title}</span><div class="summary-items">${items.map(i => `<span>${i}</span>`).join('')}</div>`;
+    }
+
+    function renderPageSummaries(t) {
+      const openCreditsCount = state.credits.filter(cr => {
+        const paid = state.repayments.filter(r => r.creditId === cr.id).reduce((s, r) => s + Number(r.amount || 0), 0);
+        return (Number(cr.amount || 0) - paid) > 0;
+      }).length;
+      const openDispatchCount = state.dispatches.filter(d => (Number(d.loadedUnits) - Number(d.soldUnits) - Number(d.returnedUnits)) > 0.001).length;
+      const totalPkgRestocked = state.packagingRestocks.reduce((s, r) => s + Number(r.qty || 0), 0);
+      const totalPkgUsed = Object.values(t.usedBySize).reduce((s, v) => s + Number(v || 0), 0);
+      const opexDaysCount = new Set(state.expenditures.map(x => x.date).filter(Boolean)).size;
+
+      setSummary('summary-dashboard', 'Executive Summary', [
+        `Net Worth: <strong>${fmtUgx(t.netBusinessWorth)}</strong>`,
+        `Assets: <strong>${fmtUgx(t.totalAssets)}</strong>`,
+        `ALLAN Payable: <strong>${fmtUgx(t.allanBalanceDue)}</strong>`,
+        `Cash on Hand: <strong>${fmtUgx(t.liveCashDrawer)}</strong>`
+      ]);
+      setSummary('summary-mom', 'Analytics Summary', [
+        `MTD Sales: <strong>${fmtUgx(t.grossSales)}</strong>`,
+        `Flour Output: <strong>${fmt(t.totalFlourKg)} Kg</strong> (${t.overallFlourYieldPct.toFixed(1)}%)`,
+        `Bran Output: <strong>${fmt(t.totalBranKg)} Kg</strong>`,
+        `P&amp;L: <strong>${fmtUgx(t.adjustedBatchProfitLoss)}</strong>`
+      ]);
+      setSummary('summary-milling', 'Production Summary', [
+        `Batches: <strong>${state.millingBatches.length}</strong>`,
+        `Raw Intake: <strong>${fmt(t.totalRawKg)} Kg</strong>`,
+        `Cleaning Loss: <strong>${fmt(t.totalCleaningLossKg)} Kg</strong>`,
+        `Prod. Loss: <strong>${fmt(t.totalProductionLossKg)} Kg</strong>`
+      ]);
+      setSummary('summary-sales', 'Sales &amp; Dispatch Summary', [
+        `Gross Sales: <strong>${fmtUgx(t.grossSales)}</strong>`,
+        `Sold Weight: <strong>${fmt(t.totalSoldKg)} Kg</strong>`,
+        `Open Routes: <strong>${openDispatchCount}</strong>`,
+        `Cash / MoMo / Bank: <strong>${fmtUgx(t.cashModeTotal)} / ${fmtUgx(t.momoModeTotal)} / ${fmtUgx(t.bankModeTotal)}</strong>`
+      ]);
+      setSummary('summary-credit', 'Credit Summary', [
+        `Issued: <strong>${fmtUgx(t.totalCreditIssued)}</strong>`,
+        `Repaid: <strong>${fmtUgx(t.totalRepayments)}</strong>`,
+        `Open Balance: <strong>${fmtUgx(t.openCreditBalance)}</strong>`,
+        `Open Accounts: <strong>${openCreditsCount}</strong>`
+      ]);
+      setSummary('summary-expenditures', 'Expenditure Summary', [
+        `Total OpEx: <strong>${fmtUgx(t.totalOpex)}</strong>`,
+        `Entries: <strong>${state.expenditures.length}</strong>`,
+        `Active Days: <strong>${opexDaysCount}</strong>`,
+        `Share of Gross Sales: <strong>${t.grossSales > 0 ? ((t.totalOpex / t.grossSales) * 100).toFixed(1) : '0.0'}%</strong>`
+      ]);
+      setSummary('summary-packaging', 'Packaging Summary', [
+        `Stock Value: <strong>${fmtUgx(t.totalPkgClosingValue)}</strong>`,
+        `Restocked: <strong>${fmt(totalPkgRestocked)} bags</strong>`,
+        `Used in Prod.: <strong>${fmt(totalPkgUsed)} bags</strong>`,
+        `Credit Memo Due: <strong>${fmtUgx(t.totalPkgCreditDue)}</strong>`
+      ]);
+      setSummary('summary-suppliers', 'ALLAN Ledger Summary', [
+        `Opening: <strong>${fmtUgx(state.allanOpeningBalance)}</strong>`,
+        `Paid: <strong>${fmtUgx(t.totalPaidToAllan)}</strong>`,
+        `Balance Due: <strong>${fmtUgx(t.allanBalanceDue)}</strong>`,
+        `Transactions: <strong>${state.supplierTxns.length}</strong>`
+      ]);
+      setSummary('summary-settings', 'Control Summary', [
+        `Role: <strong>${state.activeRole}</strong>`,
+        `Edit/Delete: <strong>${isAbia() && state.editDeleteEnabled ? 'ON' : 'OFF'}</strong>`,
+        `Audit Entries: <strong>${state.auditLogs.length}</strong>`,
+        `Rates: <strong>${fmt(state.elecRate)} Elec / ${fmt(state.labourRate)} Labour</strong>`
+      ]);
+    }
+
     function renderAll() {
       document.getElementById('gatekeeperScreen').classList.toggle('hidden', Boolean(state.gateUnlocked));
       syncEditDeleteUI();
       renderRateStrip();
       const t = computeTotals();
 
-      document.getElementById('roleHeaderBadge').textContent = `Role: ${state.activeRole}`;
-      document.getElementById('pnlToggleBtn').textContent = canSeeBatchPnl() ? 'Hide Batch P&L' : 'Unlock Batch P&L';
+      document.getElementById('roleHeaderBadge').textContent = `Signed in as ${state.activeRole}`;
+      const pnlBtn = document.getElementById('pnlToggleBtn');
+      if (pnlBtn) {
+        if (state.gateUnlocked && isDirector()) {
+          pnlBtn.style.display = 'none';
+        } else {
+          pnlBtn.style.display = '';
+          pnlBtn.textContent = canSeeBatchPnl() ? 'Hide Batch P&L' : 'Unlock Batch P&L';
+        }
+      }
       document.getElementById('nav-dashboard').style.display = isDirector() ? '' : 'none';
       document.getElementById('nav-settings').style.display = isAbia() ? '' : 'none';
       const rb = document.getElementById('roleBadge'); if (rb) rb.textContent = `Active: ${state.activeRole}`;
@@ -2399,7 +2518,7 @@
 
       document.getElementById('dashboardKpis').innerHTML = `
         <div class="kpi-card green"><div class="label">Estimated Net Business Worth</div><div class="value ${worthCls}">${fmtUgx(t.netBusinessWorth)}</div><div class="sub">Assets ${fmtUgx(t.totalAssets)} &minus; ALLAN ${fmtUgx(t.allanBalanceDue)}</div></div>
-        <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Adjusted Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
+        <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
         <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">Coll ${fmtUgx(t.cashCollected)} &minus; Credit ${fmtUgx(t.totalCreditIssued)} &minus; Exp &minus; ALLAN Paid &minus; Pkg Cash</div></div>
         <div class="kpi-card amber"><div class="label">Total Stock Value</div><div class="value">${fmtUgx(t.totalStockValue)}</div><div class="sub">Raw ${fmtUgx(t.unmilledMaizeValue)} &bull; Flour ${fmtUgx(t.flourInStoreValue)} &bull; Bran ${fmtUgx(t.branInStoreValue)} &bull; Pkg ${fmtUgx(t.totalPkgClosingValue)}</div></div>
       `;
@@ -2418,7 +2537,7 @@
       `;
 
       document.getElementById('execSummaryBody').innerHTML = `
-        <tr><td><strong>Adjusted Production P&amp;L</strong></td><td>Revenue &minus; milled costs, packaging &amp; OpEx</td><td class="num"><span class="${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</span></td></tr>
+        <tr><td><strong>Production P&amp;L</strong></td><td>Revenue &minus; milled costs, packaging &amp; OpEx</td><td class="num"><span class="${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</span></td></tr>
         <tr><td>Total Production Revenue</td><td>Flour + bran at batch prices</td><td class="num">${fmtUgx(t.totalBatchRevenue)}</td></tr>
         <tr><td>Packaging Cost (Production)</td><td>Bags packed</td><td class="num">${fmtUgx(t.totalProdPkgCost)}</td></tr>
         <tr><td>Daily Operational Expenditures</td><td>All logged expenses</td><td class="num">${fmtUgx(t.totalOpex)}</td></tr>
@@ -2434,14 +2553,14 @@
       `;
 
       document.getElementById('momKpis').innerHTML = `
-        <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Adjusted Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
+        <div class="kpi-card ${t.adjustedBatchProfitLoss>=0?'green':'red'}"><div class="label">Production P&amp;L</div><div class="value ${pnlCls}">${fmtUgx(t.adjustedBatchProfitLoss)}</div><div class="sub">After packaging &amp; OpEx</div></div>
         <div class="kpi-card green"><div class="label">Flour Yield %</div><div class="value">${t.overallFlourYieldPct.toFixed(1)}%</div><div class="sub">Flour ${fmt(t.totalFlourKg)} Kg &bull; Bran ${fmt(t.totalBranKg)} Kg</div></div>
         <div class="kpi-card"><div class="label">Actual Cash on Hand</div><div class="value">${fmtUgx(t.liveCashDrawer)}</div><div class="sub">After ${fmtUgx(t.totalOpex)} expenses &amp; ${fmtUgx(t.totalPaidToAllan)} ALLAN</div></div>
         <div class="kpi-card amber"><div class="label">Store Balance (Flour)</div><div class="value">${fmt(t.flourInStoreKg)} Kg</div><div class="sub">Bran left: ${fmt(t.branInStoreKg)} Kg</div></div>
       `;
 
       document.getElementById('momTableBody').innerHTML = `
-        <tr><td>Adjusted Production P&amp;L</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td></tr>
+        <tr><td>Production P&amp;L</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.adjustedBatchProfitLoss)}</td></tr>
         <tr><td>Flour Produced &amp; Yield %</td><td class="num">${fmt(t.totalFlourKg)} Kg (${t.overallFlourYieldPct.toFixed(1)}%)</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalFlourKg)} Kg</td></tr>
         <tr><td>Bran Produced</td><td class="num">${fmt(t.totalBranKg)} Kg</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">${fmt(t.totalBranKg)} Kg</td></tr>
         <tr><td>Total Sales (SKU Sum)</td><td class="num">${fmtUgx(t.grossSales)}</td><td class="num">${fmtUgx(state.mtdReference.lmtdSales)}</td><td class="num">${fmtUgx(t.grossSales - state.mtdReference.lmtdSales)}</td><td class="num">&mdash;</td><td class="num">${fmtUgx(t.grossSales)}</td></tr>
